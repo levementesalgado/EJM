@@ -29,3 +29,7 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+
+# AppImage
+EJM-AppImage/
+EJM-x86_64.AppImage
