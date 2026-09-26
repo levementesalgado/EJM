@@ -12,19 +12,11 @@ ApiClient::ApiClient(QObject *parent)
             this, &ApiClient::handleReply);
 }
 
-ApiClient::~ApiClient()
-{
-}
+ApiClient::~ApiClient() {}
 
-void ApiClient::setBaseUrl(const QString &url)
-{
-    baseUrl = url;
-}
-
-void ApiClient::setAuthToken(const QString &token)
-{
-    authToken = token;
-}
+void ApiClient::setBaseUrl(const QString &url) { baseUrl = url; }
+void ApiClient::setAuthToken(const QString &token) { authToken = token; }
+QString ApiClient::getAuthToken() const { return authToken; }
 
 void ApiClient::login(const QString &ra, const QString &senha)
 {
@@ -37,89 +29,53 @@ void ApiClient::login(const QString &ra, const QString &senha)
     networkManager->post(request, QJsonDocument(data).toJson());
 }
 
-void ApiClient::getDiretorias()
+void ApiClient::getDashboard()
 {
-    QNetworkRequest request(QUrl(baseUrl + "/diretorias"));
-    if (!authToken.isEmpty()) {
-        request.setRawHeader("Authorization", ("Bearer " + authToken).toUtf8());
-    }
+    QNetworkRequest request(QUrl(baseUrl + "/dashboard"));
+    if (!authToken.isEmpty()) request.setRawHeader("Authorization", ("Bearer " + authToken).toUtf8());
     networkManager->get(request);
 }
 
-void ApiClient::createDiretoria(const QJsonObject &data)
+void ApiClient::getDiretorias()
 {
     QNetworkRequest request(QUrl(baseUrl + "/diretorias"));
-    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-    if (!authToken.isEmpty()) {
-        request.setRawHeader("Authorization", ("Bearer " + authToken).toUtf8());
-    }
-    networkManager->post(request, QJsonDocument(data).toJson());
+    if (!authToken.isEmpty()) request.setRawHeader("Authorization", ("Bearer " + authToken).toUtf8());
+    networkManager->get(request);
 }
 
 void ApiClient::getColaboradores()
 {
     QNetworkRequest request(QUrl(baseUrl + "/colaboradores"));
-    if (!authToken.isEmpty()) {
-        request.setRawHeader("Authorization", ("Bearer " + authToken).toUtf8());
-    }
+    if (!authToken.isEmpty()) request.setRawHeader("Authorization", ("Bearer " + authToken).toUtf8());
     networkManager->get(request);
-}
-
-void ApiClient::createColaborador(const QJsonObject &data)
-{
-    QNetworkRequest request(QUrl(baseUrl + "/colaboradores"));
-    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-    if (!authToken.isEmpty()) {
-        request.setRawHeader("Authorization", ("Bearer " + authToken).toUtf8());
-    }
-    networkManager->post(request, QJsonDocument(data).toJson());
 }
 
 void ApiClient::getClientes()
 {
     QNetworkRequest request(QUrl(baseUrl + "/clientes"));
-    if (!authToken.isEmpty()) {
-        request.setRawHeader("Authorization", ("Bearer " + authToken).toUtf8());
-    }
+    if (!authToken.isEmpty()) request.setRawHeader("Authorization", ("Bearer " + authToken).toUtf8());
     networkManager->get(request);
-}
-
-void ApiClient::createCliente(const QJsonObject &data)
-{
-    QNetworkRequest request(QUrl(baseUrl + "/clientes"));
-    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-    if (!authToken.isEmpty()) {
-        request.setRawHeader("Authorization", ("Bearer " + authToken).toUtf8());
-    }
-    networkManager->post(request, QJsonDocument(data).toJson());
 }
 
 void ApiClient::getProjetos()
 {
     QNetworkRequest request(QUrl(baseUrl + "/projetos"));
-    if (!authToken.isEmpty()) {
-        request.setRawHeader("Authorization", ("Bearer " + authToken).toUtf8());
-    }
+    if (!authToken.isEmpty()) request.setRawHeader("Authorization", ("Bearer " + authToken).toUtf8());
     networkManager->get(request);
 }
 
-void ApiClient::createProjeto(const QJsonObject &data)
+void ApiClient::getProspeccoes()
 {
-    QNetworkRequest request(QUrl(baseUrl + "/projetos"));
-    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-    if (!authToken.isEmpty()) {
-        request.setRawHeader("Authorization", ("Bearer " + authToken).toUtf8());
-    }
-    networkManager->post(request, QJsonDocument(data).toJson());
+    QNetworkRequest request(QUrl(baseUrl + "/prospeccoes"));
+    if (!authToken.isEmpty()) request.setRawHeader("Authorization", ("Bearer " + authToken).toUtf8());
+    networkManager->get(request);
 }
 
 void ApiClient::aprovarProjeto(int id)
 {
     QNetworkRequest request(QUrl(baseUrl + "/projetos/" + QString::number(id) + "/aprovar"));
     request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-    if (!authToken.isEmpty()) {
-        request.setRawHeader("Authorization", ("Bearer " + authToken).toUtf8());
-    }
+    if (!authToken.isEmpty()) request.setRawHeader("Authorization", ("Bearer " + authToken).toUtf8());
     networkManager->sendCustomRequest(request, "PATCH", "");
 }
 
@@ -127,65 +83,78 @@ void ApiClient::reprovarProjeto(int id)
 {
     QNetworkRequest request(QUrl(baseUrl + "/projetos/" + QString::number(id) + "/reprovar"));
     request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-    if (!authToken.isEmpty()) {
-        request.setRawHeader("Authorization", ("Bearer " + authToken).toUtf8());
-    }
+    if (!authToken.isEmpty()) request.setRawHeader("Authorization", ("Bearer " + authToken).toUtf8());
     networkManager->sendCustomRequest(request, "PATCH", "");
 }
 
-void ApiClient::getFinanceiros(int projetoId)
+void ApiClient::iniciarProjeto(int id)
 {
-    QNetworkRequest request(QUrl(baseUrl + "/projetos/" + QString::number(projetoId) + "/financeiros"));
-    if (!authToken.isEmpty()) {
-        request.setRawHeader("Authorization", ("Bearer " + authToken).toUtf8());
-    }
-    networkManager->get(request);
-}
-
-void ApiClient::createFinanceiro(int projetoId, const QJsonObject &data)
-{
-    QNetworkRequest request(QUrl(baseUrl + "/projetos/" + QString::number(projetoId) + "/financeiros"));
+    QNetworkRequest request(QUrl(baseUrl + "/projetos/" + QString::number(id) + "/iniciar"));
     request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-    if (!authToken.isEmpty()) {
-        request.setRawHeader("Authorization", ("Bearer " + authToken).toUtf8());
-    }
-    networkManager->post(request, QJsonDocument(data).toJson());
+    if (!authToken.isEmpty()) request.setRawHeader("Authorization", ("Bearer " + authToken).toUtf8());
+    networkManager->sendCustomRequest(request, "PATCH", "");
 }
 
-void ApiClient::getProspeccoes()
+void ApiClient::concluirProjeto(int id)
 {
-    QNetworkRequest request(QUrl(baseUrl + "/prospeccoes"));
-    if (!authToken.isEmpty()) {
-        request.setRawHeader("Authorization", ("Bearer " + authToken).toUtf8());
-    }
-    networkManager->get(request);
+    QNetworkRequest request(QUrl(baseUrl + "/projetos/" + QString::number(id) + "/concluir"));
+    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    if (!authToken.isEmpty()) request.setRawHeader("Authorization", ("Bearer " + authToken).toUtf8());
+    networkManager->sendCustomRequest(request, "PATCH", "");
 }
 
 void ApiClient::analisarProspeccao(int id)
 {
     QNetworkRequest request(QUrl(baseUrl + "/prospeccoes/" + QString::number(id) + "/analisar"));
     request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-    if (!authToken.isEmpty()) {
-        request.setRawHeader("Authorization", ("Bearer " + authToken).toUtf8());
-    }
+    if (!authToken.isEmpty()) request.setRawHeader("Authorization", ("Bearer " + authToken).toUtf8());
+    networkManager->sendCustomRequest(request, "POST", "");
+}
+
+void ApiClient::converterProspeccao(int id)
+{
+    QNetworkRequest request(QUrl(baseUrl + "/prospeccoes/" + QString::number(id) + "/converter"));
+    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    if (!authToken.isEmpty()) request.setRawHeader("Authorization", ("Bearer " + authToken).toUtf8());
+    networkManager->sendCustomRequest(request, "POST", "");
+}
+
+void ApiClient::perderProspeccao(int id)
+{
+    QNetworkRequest request(QUrl(baseUrl + "/prospeccoes/" + QString::number(id) + "/perder"));
+    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    if (!authToken.isEmpty()) request.setRawHeader("Authorization", ("Bearer " + authToken).toUtf8());
     networkManager->sendCustomRequest(request, "POST", "");
 }
 
 void ApiClient::handleReply(QNetworkReply *reply)
 {
-    if (reply->error() == QNetworkReply::NoError) {
-        QByteArray responseData = reply->readAll();
-        QJsonDocument doc = QJsonDocument::fromJson(responseData);
-        QJsonObject json = doc.object();
+    QByteArray responseData = reply->readAll();
+    QJsonDocument doc = QJsonDocument::fromJson(responseData);
+    QJsonObject json = doc.object();
+    QString url = reply->url().toString();
 
-        if (reply->url().toString().contains("/auth/login")) {
+    if (reply->error() == QNetworkReply::NoError) {
+        if (url.contains("/auth/login")) {
             bool success = !json.contains("error");
             emit loginResponse(json, success);
-        } else {
-            emit dataReceived(json);
+        } else if (url.contains("/dashboard")) {
+            emit dashboardReceived(json);
+        } else if (url.contains("/projetos")) {
+            emit projetosReceived(json);
+        } else if (url.contains("/clientes")) {
+            emit clientesReceived(json);
+        } else if (url.contains("/colaboradores")) {
+            emit colaboradoresReceived(json);
+        } else if (url.contains("/diretorias")) {
+            emit diretoriasReceived(json);
+        } else if (url.contains("/prospeccoes")) {
+            emit prospeccoesReceived(json);
         }
     } else {
         emit errorOccurred(reply->errorString());
     }
+
     reply->deleteLater();
+    emit requestFinished();
 }

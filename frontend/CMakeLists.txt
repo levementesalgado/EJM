@@ -14,12 +14,22 @@ set(SOURCES
     src/mainwindow.cpp
     src/loginwindow.cpp
     src/api_client.cpp
+    src/dashboardwidget.cpp
+    src/projetoswidget.cpp
+    src/clienteswidget.cpp
+    src/colaboradoreswidget.cpp
+    src/prospeccaowidget.cpp
 )
 
 set(HEADERS
     src/mainwindow.h
     src/loginwindow.h
     src/api_client.h
+    src/dashboardwidget.h
+    src/projetoswidget.h
+    src/clienteswidget.h
+    src/colaboradoreswidget.h
+    src/prospeccaowidget.h
 )
 
 set(RESOURCES

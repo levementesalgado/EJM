@@ -7,7 +7,10 @@ module Api
         diretor = Diretoria.find_by(ra: params[:ra])
         if diretor&.authenticate(params[:senha])
           token = JsonWebToken.encode(diretor_id: diretor.id)
-          render json: { token: token, diretor: diretor.as_json(except: [:senha_hash]) }
+          render json: {
+            token: token,
+            diretor: diretor.to_json_safe
+          }
         else
           render json: { error: 'RA ou senha inválidos' }, status: :unauthorized
         end
@@ -17,7 +20,7 @@ module Api
         diretor = Diretoria.new(diretoria_params)
         diretor.senha = params[:senha]
         if diretor.save
-          render json: diretor.as_json(except: [:senha_hash]), status: :created
+          render json: diretor.to_json_safe, status: :created
         else
           render json: { errors: diretor.errors.full_messages }, status: :unprocessable_entity
         end

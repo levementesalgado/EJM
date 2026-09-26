@@ -5,6 +5,7 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QLabel>
+#include <QJsonObject>
 #include "api_client.h"
 
 class LoginWindow : public QDialog
@@ -14,6 +15,8 @@ class LoginWindow : public QDialog
 public:
     LoginWindow(QWidget *parent = nullptr);
     ~LoginWindow();
+    QJsonObject getUserInfo() const;
+    ApiClient *apiClient;
 
 signals:
     void loginSuccess(const QString &token);
@@ -27,7 +30,7 @@ private:
     QLineEdit *raInput;
     QLineEdit *senhaInput;
     QPushButton *loginButton;
-    ApiClient *apiClient;
+    QJsonObject userInfo;
 };
 
 #endif // LOGINWINDOW_H

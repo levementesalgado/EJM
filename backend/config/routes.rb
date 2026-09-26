@@ -8,6 +8,8 @@ Rails.application.routes.draw do
         member do
           patch :aprovar
           patch :reprovar
+          patch :iniciar
+          patch :concluir
           post :alocar_prestador
         end
         resources :contratos, only: [:index, :show, :create, :update]
@@ -17,9 +19,13 @@ Rails.application.routes.draw do
       resources :prospeccoes do
         member do
           post :analisar
+          post :converter
+          post :perder
         end
       end
       resources :prestador_servicos, only: [:index, :show, :create, :update, :destroy]
+
+      get 'dashboard', to: 'dashboard#index'
 
       post 'auth/login', to: 'auth#login'
       post 'auth/criar_conta', to: 'auth#criar_conta'

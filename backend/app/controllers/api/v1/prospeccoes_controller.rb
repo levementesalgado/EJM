@@ -1,21 +1,26 @@
 module Api
   module V1
     class ProspeccoesController < ApplicationController
-      before_action :set_prospeccao, only: [:show, :update, :analisar]
+      before_action :set_prospeccao, only: [:show, :update, :analisar, :converter, :perder]
 
       def index
-        @prospeccoes = Prospeccao.includes(:cliente).all
-        render json: @prospeccoes, include: [:cliente]
+        @prospeccoes = Prospeccao.includes(:cliente).order(created_at: :desc)
+
+        if params[:status].present?
+          @prospeccoes = @prospeccoes.where(status: params[:status])
+        end
+
+        render json: @prospeccoes.map { |p| prospeccao_json(p) }
       end
 
       def show
-        render json: @prospeccao, include: [:cliente]
+        render json: prospeccao_detalhes_json(@prospeccao)
       end
 
       def create
         @prospeccao = Prospeccao.new(prospeccao_params)
         if @prospeccao.save
-          render json: @prospeccao, status: :created
+          render json: prospeccao_json(@prospeccao), status: :created
         else
           render json: { errors: @prospeccao.errors.full_messages }, status: :unprocessable_entity
         end
@@ -23,15 +28,33 @@ module Api
 
       def update
         if @prospeccao.update(prospeccao_params)
-          render json: @prospeccao
+          render json: prospeccao_json(@prospeccao)
         else
           render json: { errors: @prospeccao.errors.full_messages }, status: :unprocessable_entity
         end
       end
 
       def analisar
-        # TODO: Integrar com Rust service via gRPC para análise ML
-        render json: { message: "Análise ML será processada pelo Rust service" }
+        unless @prospeccao.pode_analisar?
+          return render json: { error: 'Só é possível analisar prospecções pendentes ou em análise' }, status: :unprocessable_entity
+        end
+
+        @prospeccao.update!(status: 'analisando')
+
+        render json: {
+          message: 'Análise iniciada. O Rust service processará os dados.',
+          prospeccao: prospeccao_json(@prospeccao)
+        }
+      end
+
+      def converter
+        @prospeccao.converter!
+        render json: { message: 'Prospecção convertida em cliente!', prospeccao: prospeccao_json(@prospeccao) }
+      end
+
+      def perder
+        @prospeccao.perder!
+        render json: { message: 'Prospecção marcada como perdida.', prospeccao: prospeccao_json(@prospeccao) }
       end
 
       private
@@ -42,6 +65,23 @@ module Api
 
       def prospeccao_params
         params.require(:prospeccao).permit(:cliente_id, :tags, :noticias, :periodo_contrato, :status, :observacoes_ml)
+      end
+
+      def prospeccao_json(prospeccao)
+        {
+          id: prospeccao.id,
+          status: prospeccao.status,
+          tags: prospeccao.tags,
+          noticias: prospeccao.noticias,
+          periodo_contrato: prospeccao.periodo_contrato,
+          observacoes_ml: prospeccao.observacoes_ml,
+          created_at: prospeccao.created_at,
+          cliente: prospeccao.cliente&.as_json(only: [:id, :razao_social, :cnpj])
+        }
+      end
+
+      def prospeccao_detalhes_json(prospeccao)
+        prospeccao_json(prospeccao)
       end
     end
   end

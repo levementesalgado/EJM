@@ -16,40 +16,36 @@ public:
 
     void setBaseUrl(const QString &url);
     void setAuthToken(const QString &token);
+    QString getAuthToken() const;
 
-    // Auth
     void login(const QString &ra, const QString &senha);
+    void getDashboard();
 
-    // Diretoria
     void getDiretorias();
-    void createDiretoria(const QJsonObject &data);
-
-    // Colaboradores
     void getColaboradores();
-    void createColaborador(const QJsonObject &data);
-
-    // Clientes
     void getClientes();
-    void createCliente(const QJsonObject &data);
-
-    // Projetos
     void getProjetos();
-    void createProjeto(const QJsonObject &data);
+    void getProspeccoes();
+
     void aprovarProjeto(int id);
     void reprovarProjeto(int id);
+    void iniciarProjeto(int id);
+    void concluirProjeto(int id);
 
-    // Financeiro
-    void getFinanceiros(int projetoId);
-    void createFinanceiro(int projetoId, const QJsonObject &data);
-
-    // Prospeccao
-    void getProspeccoes();
     void analisarProspeccao(int id);
+    void converterProspeccao(int id);
+    void perderProspeccao(int id);
 
 signals:
     void loginResponse(const QJsonObject &response, bool success);
-    void dataReceived(const QJsonObject &data);
+    void dashboardReceived(const QJsonObject &data);
+    void projetosReceived(const QJsonObject &data);
+    void clientesReceived(const QJsonObject &data);
+    void colaboradoresReceived(const QJsonObject &data);
+    void diretoriasReceived(const QJsonObject &data);
+    void prospeccoesReceived(const QJsonObject &data);
     void errorOccurred(const QString &error);
+    void requestFinished();
 
 private slots:
     void handleReply(QNetworkReply *reply);

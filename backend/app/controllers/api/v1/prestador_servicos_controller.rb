@@ -5,17 +5,27 @@ module Api
 
       def index
         @prestador_servicos = PrestadorServico.includes(:colaborador, :projeto).all
-        render json: @prestador_servicos, include: [:colaborador, :projeto]
+        render json: @prestador_servicos.map { |ps|
+          {
+            id: ps.id,
+            horas_alocadas: ps.horas_alocadas,
+            data_inicio: ps.data_inicio,
+            data_fim: ps.data_fim,
+            created_at: ps.created_at,
+            colaborador: ps.colaborador&.as_json(only: [:id, :nome, :ra]),
+            projeto: ps.projeto&.as_json(only: [:id, :titulo, :status])
+          }
+        }
       end
 
       def show
-        render json: @prestador_servico, include: [:colaborador, :projeto]
+        render json: @prestador_servico.as_json(include: { colaborador: { only: [:id, :nome, :ra, :curso] }, projeto: { only: [:id, :titulo, :status] } })
       end
 
       def create
         @prestador_servico = PrestadorServico.new(prestador_servico_params)
         if @prestador_servico.save
-          render json: @prestador_servico, status: :created
+          render json: @prestador_servico.as_json(include: [:colaborador]), status: :created
         else
           render json: { errors: @prestador_servico.errors.full_messages }, status: :unprocessable_entity
         end
@@ -23,7 +33,7 @@ module Api
 
       def update
         if @prestador_servico.update(prestador_servico_params)
-          render json: @prestador_servico
+          render json: @prestador_servico.as_json(include: [:colaborador])
         else
           render json: { errors: @prestador_servico.errors.full_messages }, status: :unprocessable_entity
         end

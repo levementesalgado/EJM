@@ -14,4 +14,20 @@ class ApplicationController < ActionController::API
   rescue => e
     render json: { error: 'Token inválido' }, status: :unauthorized
   end
+
+  def require_diretoria!
+    unless @current_diretor
+      render json: { error: 'Acesso não autorizado' }, status: :forbidden
+    end
+  end
+
+  def require_cargo(*cargos)
+    unless cargos.map(&:downcase).include?(@current_diretor&.cargo&.downcase)
+      render json: { error: "Acesso restrito a: #{cargos.join(', ')}" }, status: :forbidden
+    end
+  end
+
+  def current_diretor
+    @current_diretor
+  end
 end

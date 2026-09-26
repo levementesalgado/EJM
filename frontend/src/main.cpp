@@ -9,13 +9,14 @@ int main(int argc, char *argv[])
     app.setApplicationVersion("0.1.0");
 
     LoginWindow loginWindow;
-    MainWindow mainWindow;
 
-    QObject::connect(&loginWindow, &LoginWindow::loginSuccess, [&mainWindow](const QString &token) {
+    if (loginWindow.exec() == QDialog::Accepted) {
+        MainWindow mainWindow;
+        mainWindow.setAuthToken(loginWindow.apiClient->getAuthToken());
+        mainWindow.setUserInfo(loginWindow.getUserInfo());
         mainWindow.show();
-    });
+        return app.exec();
+    }
 
-    loginWindow.show();
-
-    return app.exec();
+    return 0;
 }

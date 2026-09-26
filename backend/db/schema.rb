@@ -10,10 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_09_26_001250) do
-  # These are extensions that must be enabled in order to support this database
-  enable_extension "plpgsql"
-
+ActiveRecord::Schema[7.2].define(version: 2026_09_26_010000) do
   create_table "area_atuacoes", force: :cascade do |t|
     t.string "nome"
     t.text "descricao"
@@ -49,7 +46,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_09_26_001250) do
   end
 
   create_table "contratos", force: :cascade do |t|
-    t.bigint "projeto_id", null: false
+    t.integer "projeto_id", null: false
     t.decimal "valor", precision: 10, scale: 2
     t.date "periodo_inicio"
     t.date "periodo_fim"
@@ -81,7 +78,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_09_26_001250) do
     t.decimal "valor", precision: 10, scale: 2, null: false
     t.text "descricao"
     t.date "data", null: false
-    t.bigint "projeto_id"
+    t.integer "projeto_id"
     t.string "categoria"
     t.string "impostos"
     t.string "descontos"
@@ -93,8 +90,8 @@ ActiveRecord::Schema[7.2].define(version: 2026_09_26_001250) do
   end
 
   create_table "prestador_servicos", force: :cascade do |t|
-    t.bigint "colaborador_id", null: false
-    t.bigint "projeto_id", null: false
+    t.integer "colaborador_id", null: false
+    t.integer "projeto_id", null: false
     t.integer "horas_alocadas"
     t.date "data_inicio"
     t.date "data_fim"
@@ -105,8 +102,8 @@ ActiveRecord::Schema[7.2].define(version: 2026_09_26_001250) do
   end
 
   create_table "projeto_areas", force: :cascade do |t|
-    t.bigint "projeto_id", null: false
-    t.bigint "area_atuacao_id", null: false
+    t.integer "projeto_id", null: false
+    t.integer "area_atuacao_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["area_atuacao_id"], name: "index_projeto_areas_on_area_atuacao_id"
@@ -116,7 +113,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_09_26_001250) do
   create_table "projetos", force: :cascade do |t|
     t.string "titulo", null: false
     t.text "descricao"
-    t.bigint "cliente_id", null: false
+    t.integer "cliente_id", null: false
     t.decimal "valor", precision: 10, scale: 2
     t.date "prazo"
     t.string "status", default: "pendente"
@@ -124,12 +121,17 @@ ActiveRecord::Schema[7.2].define(version: 2026_09_26_001250) do
     t.text "observacoes"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "diretoria_id"
+    t.date "data_inicio"
+    t.date "data_fim"
+    t.text "motivo_reprovacao"
     t.index ["cliente_id"], name: "index_projetos_on_cliente_id"
+    t.index ["diretoria_id"], name: "index_projetos_on_diretoria_id"
     t.index ["status"], name: "index_projetos_on_status"
   end
 
   create_table "prospeccoes", force: :cascade do |t|
-    t.bigint "cliente_id", null: false
+    t.integer "cliente_id", null: false
     t.text "tags"
     t.text "noticias"
     t.string "periodo_contrato"
@@ -148,5 +150,6 @@ ActiveRecord::Schema[7.2].define(version: 2026_09_26_001250) do
   add_foreign_key "projeto_areas", "area_atuacoes"
   add_foreign_key "projeto_areas", "projetos"
   add_foreign_key "projetos", "clientes"
+  add_foreign_key "projetos", "diretorias"
   add_foreign_key "prospeccoes", "clientes"
 end

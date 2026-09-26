@@ -4,15 +4,25 @@ module Api
       before_action :set_area_atuacao, only: [:show, :update, :destroy]
 
       def index
-        @area_atuacoes = AreaAtuacao.all
-        render json: @area_atuacoes
+        render json: AreaAtuacao.all.map { |a|
+          {
+            id: a.id,
+            nome: a.nome,
+            descricao: a.descricao,
+            projetos_count: a.projetos.count
+          }
+        }
       end
 
       def show
-        render json: @area_atuacao
+        render json: @area_atuacao.as_json.merge(projetos_count: @area_atuacao.projetos.count)
       end
 
       def create
+        unless @current_diretor.admin?
+          return render json: { error: 'Apenas o presidente pode criar áreas de atuação' }, status: :forbidden
+        end
+
         @area_atuacao = AreaAtuacao.new(area_atuacao_params)
         if @area_atuacao.save
           render json: @area_atuacao, status: :created
@@ -22,6 +32,10 @@ module Api
       end
 
       def update
+        unless @current_diretor.admin?
+          return render json: { error: 'Apenas o presidente pode editar áreas de atuação' }, status: :forbidden
+        end
+
         if @area_atuacao.update(area_atuacao_params)
           render json: @area_atuacao
         else
@@ -30,6 +44,10 @@ module Api
       end
 
       def destroy
+        unless @current_diretor.admin?
+          return render json: { error: 'Apenas o presidente pode remover áreas de atuação' }, status: :forbidden
+        end
+
         @area_atuacao.destroy
         head :no_content
       end

@@ -9,45 +9,67 @@ LoginWindow::LoginWindow(QWidget *parent)
 {
     setupUI();
     setWindowTitle("EJM - Login");
-    setFixedSize(300, 200);
+    setFixedSize(350, 280);
+
+    connect(apiClient, &ApiClient::loginResponse, this, [this](const QJsonObject &response, bool success) {
+        if (success) {
+            emit loginSuccess(response["token"].toString());
+            userInfo = response["diretor"].toObject();
+            accept();
+        } else {
+            QMessageBox::warning(this, "Erro de Login", response["error"].toString());
+            loginButton->setEnabled(true);
+            loginButton->setText("Entrar");
+        }
+    });
 }
 
-LoginWindow::~LoginWindow()
-{
-}
+LoginWindow::~LoginWindow() {}
+
+QJsonObject LoginWindow::getUserInfo() const { return userInfo; }
 
 void LoginWindow::setupUI()
 {
     QVBoxLayout *mainLayout = new QVBoxLayout(this);
 
-    QLabel *titleLabel = new QLabel("Login");
+    QLabel *titleLabel = new QLabel("EJM");
     titleLabel->setAlignment(Qt::AlignCenter);
-    titleLabel->setStyleSheet("font-size: 18px; font-weight: bold; margin: 10px;");
+    titleLabel->setStyleSheet("font-size: 32px; font-weight: bold; color: #2c3e50; margin: 10px;");
     mainLayout->addWidget(titleLabel);
 
-    QHBoxLayout *raLayout = new QHBoxLayout;
-    QLabel *raLabel = new QLabel("RA:");
-    raInput = new QLineEdit;
-    raLayout->addWidget(raLabel);
-    raLayout->addWidget(raInput);
-    mainLayout->addLayout(raLayout);
+    QLabel *subtitleLabel = new QLabel("Sistema de Gestão - Empresa Júnior");
+    subtitleLabel->setAlignment(Qt::AlignCenter);
+    subtitleLabel->setStyleSheet("font-size: 11px; color: #7f8c8d; margin-bottom: 15px;");
+    mainLayout->addWidget(subtitleLabel);
 
-    QHBoxLayout *senhaLayout = new QHBoxLayout;
+    QLabel *raLabel = new QLabel("RA:");
+    raLabel->setStyleSheet("font-weight: bold;");
+    mainLayout->addWidget(raLabel);
+
+    raInput = new QLineEdit;
+    raInput->setPlaceholderText("Digite seu RA");
+    mainLayout->addWidget(raInput);
+
     QLabel *senhaLabel = new QLabel("Senha:");
+    senhaLabel->setStyleSheet("font-weight: bold;");
+    mainLayout->addWidget(senhaLabel);
+
     senhaInput = new QLineEdit;
     senhaInput->setEchoMode(QLineEdit::Password);
-    senhaLayout->addWidget(senhaLabel);
-    senhaLayout->addWidget(senhaInput);
-    mainLayout->addLayout(senhaLayout);
+    senhaInput->setPlaceholderText("Digite sua senha");
+    mainLayout->addWidget(senhaInput);
 
     loginButton = new QPushButton("Entrar");
+    loginButton->setStyleSheet("QPushButton { background: #3498db; color: white; padding: 10px; border-radius: 4px; font-weight: bold; font-size: 14px; } QPushButton:hover { background: #2980b9; }");
     connect(loginButton, &QPushButton::clicked, this, &LoginWindow::attemptLogin);
     mainLayout->addWidget(loginButton);
+
+    connect(senhaInput, &QLineEdit::returnPressed, this, &LoginWindow::attemptLogin);
 }
 
 void LoginWindow::attemptLogin()
 {
-    QString ra = raInput->text();
+    QString ra = raInput->text().trimmed();
     QString senha = senhaInput->text();
 
     if (ra.isEmpty() || senha.isEmpty()) {
@@ -55,8 +77,7 @@ void LoginWindow::attemptLogin()
         return;
     }
 
-    // TODO: Implementar chamada API real
-    // Por enquanto, simula login
-    emit loginSuccess("token_simulado");
-    accept();
+    loginButton->setEnabled(false);
+    loginButton->setText("Entrando...");
+    apiClient->login(ra, senha);
 }
