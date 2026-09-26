@@ -6,7 +6,7 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QLabel>
-#include <QJsonObject>
+#include <QJsonDocument>
 #include "api_client.h"
 
 class ClientesWidget : public QWidget
@@ -21,7 +21,7 @@ public slots:
 
 private slots:
     void onNovoCliente();
-    void onDataReceived(const QJsonObject &data);
+    void onDataReceived(const QJsonDocument &data);
 
 private:
     void setupUI();

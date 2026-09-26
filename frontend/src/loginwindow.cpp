@@ -1,6 +1,5 @@
 #include "loginwindow.h"
 #include <QVBoxLayout>
-#include <QHBoxLayout>
 #include <QMessageBox>
 
 LoginWindow::LoginWindow(QWidget *parent)
@@ -13,8 +12,9 @@ LoginWindow::LoginWindow(QWidget *parent)
 
     connect(apiClient, &ApiClient::loginResponse, this, [this](const QJsonObject &response, bool success) {
         if (success) {
-            emit loginSuccess(response["token"].toString());
+            authToken = response["token"].toString();
             userInfo = response["diretor"].toObject();
+            emit loginSuccess(authToken);
             accept();
         } else {
             QMessageBox::warning(this, "Erro de Login", response["error"].toString());
@@ -27,6 +27,7 @@ LoginWindow::LoginWindow(QWidget *parent)
 LoginWindow::~LoginWindow() {}
 
 QJsonObject LoginWindow::getUserInfo() const { return userInfo; }
+QString LoginWindow::getAuthToken() const { return authToken; }
 
 void LoginWindow::setupUI()
 {

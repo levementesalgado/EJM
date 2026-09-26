@@ -3,6 +3,7 @@
 #include <QFrame>
 #include <QFont>
 #include <QJsonArray>
+#include <QJsonObject>
 
 DashboardWidget::DashboardWidget(ApiClient *client, QWidget *parent)
     : QWidget(parent)

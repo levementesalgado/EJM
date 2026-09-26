@@ -6,7 +6,6 @@
 #include <QPushButton>
 #include <QLabel>
 #include <QVBoxLayout>
-#include <QMenuBar>
 #include <QJsonObject>
 #include "api_client.h"
 
@@ -21,11 +20,8 @@ class MainWindow : public QMainWindow
     Q_OBJECT
 
 public:
-    MainWindow(QWidget *parent = nullptr);
+    MainWindow(const QString &token, const QJsonObject &user, QWidget *parent = nullptr);
     ~MainWindow();
-
-    void setAuthToken(const QString &token);
-    void setUserInfo(const QJsonObject &user);
 
 private slots:
     void showDashboard();
@@ -41,8 +37,6 @@ private:
 
     QStackedWidget *stackedWidget;
     ApiClient *apiClient;
-    QString authToken;
-    QJsonObject userInfo;
 
     DashboardWidget *dashboardWidget;
     ProjetosWidget *projetosWidget;

@@ -11,9 +11,7 @@ int main(int argc, char *argv[])
     LoginWindow loginWindow;
 
     if (loginWindow.exec() == QDialog::Accepted) {
-        MainWindow mainWindow;
-        mainWindow.setAuthToken(loginWindow.apiClient->getAuthToken());
-        mainWindow.setUserInfo(loginWindow.getUserInfo());
+        MainWindow mainWindow(loginWindow.getAuthToken(), loginWindow.getUserInfo());
         mainWindow.show();
         return app.exec();
     }

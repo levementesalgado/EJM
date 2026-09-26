@@ -6,7 +6,7 @@
 #include <QPushButton>
 #include <QComboBox>
 #include <QLabel>
-#include <QJsonObject>
+#include <QJsonDocument>
 #include "api_client.h"
 
 class ProspeccaoWidget : public QWidget
@@ -23,7 +23,7 @@ private slots:
     void onAnalisar();
     void onConverter();
     void onPerder();
-    void onDataReceived(const QJsonObject &data);
+    void onDataReceived(const QJsonDocument &data);
 
 private:
     void setupUI();

@@ -4,6 +4,7 @@
 #include <QMessageBox>
 #include <QHeaderView>
 #include <QJsonArray>
+#include <QJsonObject>
 
 ProjetosWidget::ProjetosWidget(ApiClient *client, QWidget *parent)
     : QWidget(parent)
@@ -11,7 +12,6 @@ ProjetosWidget::ProjetosWidget(ApiClient *client, QWidget *parent)
 {
     setupUI();
     connect(apiClient, &ApiClient::projetosReceived, this, &ProjetosWidget::onDataReceived);
-    refresh();
 }
 
 void ProjetosWidget::refresh()
@@ -32,13 +32,11 @@ void ProjetosWidget::setupUI()
     searchInput = new QLineEdit;
     searchInput->setPlaceholderText("Buscar projetos...");
     searchInput->setMaximumWidth(300);
-    connect(searchInput, &QLineEdit::textChanged, this, &ProjetosWidget::onSearch);
     toolbar->addWidget(searchInput);
 
     statusFilter = new QComboBox;
     statusFilter->addItems({"Todos", "Pendente", "Aprovado", "Em Andamento", "Concluído", "Reprovado"});
     statusFilter->setMaximumWidth(150);
-    connect(statusFilter, &QComboBox::currentTextChanged, this, &ProjetosWidget::onStatusFilter);
     toolbar->addWidget(statusFilter);
 
     toolbar->addStretch();
@@ -52,7 +50,7 @@ void ProjetosWidget::setupUI()
 
     table = new QTableWidget;
     table->setColumnCount(7);
-    table->setHorizontalHeaderLabels({"ID", "Título", "Cliente", "Status", "Valor", "Áreas", "Ações"});
+    table->setHorizontalHeaderLabels({"ID", "Título", "Cliente", "Status", "Valor", "Áreas", "Horas"});
     table->horizontalHeader()->setStretchLastSection(true);
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
     table->setAlternatingRowColors(true);
@@ -103,17 +101,21 @@ void ProjetosWidget::populateTable(const QJsonArray &projetos)
         QStringList areaNames;
         for (const auto &a : areas) areaNames.append(a.toString());
         table->setItem(i, 5, new QTableWidgetItem(areaNames.join(", ")));
-
         table->setItem(i, 6, new QTableWidgetItem(QString::number(p["total_horas"].toInt()) + "h"));
     }
 
     table->resizeColumnsToContents();
 }
 
-void ProjetosWidget::onDataReceived(const QJsonObject &data)
+void ProjetosWidget::onDataReceived(const QJsonDocument &doc)
 {
-    if (data.contains("projetos")) {
-        populateTable(data["projetos"].toArray());
+    if (doc.isArray()) {
+        populateTable(doc.array());
+    } else {
+        QJsonObject json = doc.object();
+        if (json.contains("titulo")) {
+            refresh();
+        }
     }
 }
 
@@ -130,7 +132,6 @@ void ProjetosWidget::onAprovar()
     QString status = table->item(row, 3)->text();
     if (status != "pendente") { QMessageBox::warning(this, "Erro", "Só é possível aprovar projetos pendentes."); return; }
     apiClient->aprovarProjeto(id);
-    refresh();
 }
 
 void ProjetosWidget::onReprovar()
@@ -141,7 +142,6 @@ void ProjetosWidget::onReprovar()
     QString status = table->item(row, 3)->text();
     if (status != "pendente") { QMessageBox::warning(this, "Erro", "Só é possível reprovar projetos pendentes."); return; }
     apiClient->reprovarProjeto(id);
-    refresh();
 }
 
 void ProjetosWidget::onIniciar()
@@ -152,7 +152,6 @@ void ProjetosWidget::onIniciar()
     QString status = table->item(row, 3)->text();
     if (status != "aprovado") { QMessageBox::warning(this, "Erro", "Só é possível iniciar projetos aprovados."); return; }
     apiClient->iniciarProjeto(id);
-    refresh();
 }
 
 void ProjetosWidget::onConcluir()
@@ -163,17 +162,4 @@ void ProjetosWidget::onConcluir()
     QString status = table->item(row, 3)->text();
     if (status != "em_andamento") { QMessageBox::warning(this, "Erro", "Só é possível concluir projetos em andamento."); return; }
     apiClient->concluirProjeto(id);
-    refresh();
-}
-
-void ProjetosWidget::onSearch(const QString &text)
-{
-    Q_UNUSED(text);
-    refresh();
-}
-
-void ProjetosWidget::onStatusFilter(const QString &status)
-{
-    Q_UNUSED(status);
-    refresh();
 }

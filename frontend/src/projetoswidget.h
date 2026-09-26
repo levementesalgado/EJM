@@ -7,7 +7,7 @@
 #include <QLineEdit>
 #include <QComboBox>
 #include <QLabel>
-#include <QJsonObject>
+#include <QJsonDocument>
 #include "api_client.h"
 
 class ProjetosWidget : public QWidget
@@ -26,9 +26,7 @@ private slots:
     void onReprovar();
     void onIniciar();
     void onConcluir();
-    void onSearch(const QString &text);
-    void onStatusFilter(const QString &status);
-    void onDataReceived(const QJsonObject &data);
+    void onDataReceived(const QJsonDocument &data);
 
 private:
     void setupUI();

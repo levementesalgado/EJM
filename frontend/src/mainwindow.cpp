@@ -13,31 +13,21 @@
 #include <QWidget>
 #include <QFrame>
 
-MainWindow::MainWindow(QWidget *parent)
+MainWindow::MainWindow(const QString &token, const QJsonObject &user, QWidget *parent)
     : QMainWindow(parent)
     , apiClient(new ApiClient(this))
 {
+    apiClient->setAuthToken(token);
+
     setupUI();
     setupSidebar();
     setWindowTitle("EJM - Sistema de Gestão");
     resize(1300, 800);
 
-    statusBar()->showMessage("Pronto");
+    statusBar()->showMessage("Logado como: " + user["nome"].toString() + " (" + user["cargo"].toString() + ")");
 }
 
 MainWindow::~MainWindow() {}
-
-void MainWindow::setAuthToken(const QString &token)
-{
-    authToken = token;
-    apiClient->setAuthToken(token);
-}
-
-void MainWindow::setUserInfo(const QJsonObject &user)
-{
-    userInfo = user;
-    statusBar()->showMessage("Logado como: " + user["nome"].toString() + " (" + user["cargo"].toString() + ")");
-}
 
 void MainWindow::setupUI()
 {
@@ -98,6 +88,8 @@ void MainWindow::setupSidebar()
     sidebarLayout->addWidget(logoutBtn);
 
     centralWidget()->layout()->addWidget(sidebar);
+
+    showDashboard();
 }
 
 void MainWindow::showDashboard() { stackedWidget->setCurrentIndex(0); dashboardWidget->refresh(); }
@@ -108,7 +100,6 @@ void MainWindow::showProspeccao() { stackedWidget->setCurrentIndex(4); prospecca
 
 void MainWindow::logout()
 {
-    authToken.clear();
     apiClient->setAuthToken("");
     close();
 }

@@ -11,6 +11,18 @@ class ApiClient : public QObject
     Q_OBJECT
 
 public:
+    enum RequestType {
+        Login = 0,
+        Dashboard,
+        Projetos,
+        Clientes,
+        Colaboradores,
+        Diretorias,
+        Prospeccoes,
+        ProjetosAction,
+        Generic
+    };
+
     explicit ApiClient(QObject *parent = nullptr);
     ~ApiClient();
 
@@ -20,7 +32,6 @@ public:
 
     void login(const QString &ra, const QString &senha);
     void getDashboard();
-
     void getDiretorias();
     void getColaboradores();
     void getClientes();
@@ -39,11 +50,11 @@ public:
 signals:
     void loginResponse(const QJsonObject &response, bool success);
     void dashboardReceived(const QJsonObject &data);
-    void projetosReceived(const QJsonObject &data);
-    void clientesReceived(const QJsonObject &data);
-    void colaboradoresReceived(const QJsonObject &data);
-    void diretoriasReceived(const QJsonObject &data);
-    void prospeccoesReceived(const QJsonObject &data);
+    void projetosReceived(const QJsonDocument &data);
+    void clientesReceived(const QJsonDocument &data);
+    void colaboradoresReceived(const QJsonDocument &data);
+    void diretoriasReceived(const QJsonDocument &data);
+    void prospeccoesReceived(const QJsonDocument &data);
     void errorOccurred(const QString &error);
     void requestFinished();
 

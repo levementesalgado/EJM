@@ -16,7 +16,7 @@ public:
     LoginWindow(QWidget *parent = nullptr);
     ~LoginWindow();
     QJsonObject getUserInfo() const;
-    ApiClient *apiClient;
+    QString getAuthToken() const;
 
 signals:
     void loginSuccess(const QString &token);
@@ -30,7 +30,9 @@ private:
     QLineEdit *raInput;
     QLineEdit *senhaInput;
     QPushButton *loginButton;
+    ApiClient *apiClient;
     QJsonObject userInfo;
+    QString authToken;
 };
 
 #endif // LOGINWINDOW_H

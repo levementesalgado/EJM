@@ -6,7 +6,7 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QLabel>
-#include <QJsonObject>
+#include <QJsonDocument>
 #include "api_client.h"
 
 class ColaboradoresWidget : public QWidget
@@ -20,7 +20,7 @@ public slots:
     void refresh();
 
 private slots:
-    void onDataReceived(const QJsonObject &data);
+    void onDataReceived(const QJsonDocument &data);
 
 private:
     void setupUI();

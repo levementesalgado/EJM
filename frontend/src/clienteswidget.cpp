@@ -4,6 +4,7 @@
 #include <QMessageBox>
 #include <QHeaderView>
 #include <QJsonArray>
+#include <QJsonObject>
 
 ClientesWidget::ClientesWidget(ApiClient *client, QWidget *parent)
     : QWidget(parent)
@@ -11,7 +12,6 @@ ClientesWidget::ClientesWidget(ApiClient *client, QWidget *parent)
 {
     setupUI();
     connect(apiClient, &ApiClient::clientesReceived, this, &ClientesWidget::onDataReceived);
-    refresh();
 }
 
 void ClientesWidget::refresh()
@@ -28,24 +28,21 @@ void ClientesWidget::setupUI()
     mainLayout->addWidget(title);
 
     QHBoxLayout *toolbar = new QHBoxLayout;
-
     searchInput = new QLineEdit;
     searchInput->setPlaceholderText("Buscar clientes...");
     searchInput->setMaximumWidth(300);
     toolbar->addWidget(searchInput);
-
     toolbar->addStretch();
 
     QPushButton *novoBtn = new QPushButton("+ Novo Cliente");
     novoBtn->setStyleSheet("QPushButton { background: #27ae60; color: white; padding: 8px 16px; border-radius: 4px; font-weight: bold; } QPushButton:hover { background: #219a52; }");
     connect(novoBtn, &QPushButton::clicked, this, &ClientesWidget::onNovoCliente);
     toolbar->addWidget(novoBtn);
-
     mainLayout->addLayout(toolbar);
 
     table = new QTableWidget;
     table->setColumnCount(6);
-    table->setHorizontalHeaderLabels({"Razão Social", "CNPJ", "Telefone", "Email", "Projetos", "Projetos Ativos"});
+    table->setHorizontalHeaderLabels({"Razão Social", "CNPJ", "Telefone", "Email", "Projetos", "Ativos"});
     table->horizontalHeader()->setStretchLastSection(true);
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
     table->setAlternatingRowColors(true);
@@ -57,7 +54,6 @@ void ClientesWidget::setupUI()
 void ClientesWidget::populateTable(const QJsonArray &clientes)
 {
     table->setRowCount(clientes.size());
-
     for (int i = 0; i < clientes.size(); i++) {
         QJsonObject c = clientes[i].toObject();
         table->setItem(i, 0, new QTableWidgetItem(c["razao_social"].toString()));
@@ -67,22 +63,17 @@ void ClientesWidget::populateTable(const QJsonArray &clientes)
         table->setItem(i, 4, new QTableWidgetItem(QString::number(c["total_projetos"].toInt())));
         table->setItem(i, 5, new QTableWidgetItem(QString::number(c["projetos_ativos"].toInt())));
     }
-
     table->resizeColumnsToContents();
 }
 
-void ClientesWidget::onDataReceived(const QJsonObject &data)
+void ClientesWidget::onDataReceived(const QJsonDocument &doc)
 {
-    if (data.contains("clientes")) {
-        populateTable(data["clientes"].toArray());
-    } else {
-        QJsonArray arr;
-        arr.append(data);
-        populateTable(arr);
+    if (doc.isArray()) {
+        populateTable(doc.array());
     }
 }
 
 void ClientesWidget::onNovoCliente()
 {
-    QMessageBox::information(this, "Novo Cliente", "Formulário de novo cliente será implementado.");
+    QMessageBox::information(this, "Novo Cliente", "Formulário será implementado.");
 }

@@ -3,6 +3,7 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QJsonArray>
+#include <QJsonObject>
 
 ColaboradoresWidget::ColaboradoresWidget(ApiClient *client, QWidget *parent)
     : QWidget(parent)
@@ -10,7 +11,6 @@ ColaboradoresWidget::ColaboradoresWidget(ApiClient *client, QWidget *parent)
 {
     setupUI();
     connect(apiClient, &ApiClient::colaboradoresReceived, this, &ColaboradoresWidget::onDataReceived);
-    refresh();
 }
 
 void ColaboradoresWidget::refresh()
@@ -36,7 +36,7 @@ void ColaboradoresWidget::setupUI()
 
     table = new QTableWidget;
     table->setColumnCount(7);
-    table->setHorizontalHeaderLabels({"Nome", "RA", "Curso", "Período", "Horas AACC", "Disponível", "Status"});
+    table->setHorizontalHeaderLabels({"Nome", "RA", "Curso", "Período", "Horas AACC", "Disponível", "Projetos"});
     table->horizontalHeader()->setStretchLastSection(true);
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
     table->setAlternatingRowColors(true);
@@ -48,7 +48,6 @@ void ColaboradoresWidget::setupUI()
 void ColaboradoresWidget::populateTable(const QJsonArray &colaboradores)
 {
     table->setRowCount(colaboradores.size());
-
     for (int i = 0; i < colaboradores.size(); i++) {
         QJsonObject c = colaboradores[i].toObject();
         table->setItem(i, 0, new QTableWidgetItem(c["nome"].toString()));
@@ -57,19 +56,14 @@ void ColaboradoresWidget::populateTable(const QJsonArray &colaboradores)
         table->setItem(i, 3, new QTableWidgetItem(QString::number(c["periodo"].toInt())));
         table->setItem(i, 4, new QTableWidgetItem(QString::number(c["horas_aacc"].toInt()) + "h"));
         table->setItem(i, 5, new QTableWidgetItem(QString::number(c["horas_disponiveis"].toInt()) + "h"));
-        table->setItem(i, 6, new QTableWidgetItem(c["lotado"].toBool() ? "Lotado" : "Disponível"));
+        table->setItem(i, 6, new QTableWidgetItem(QString::number(c["projetos_count"].toInt())));
     }
-
     table->resizeColumnsToContents();
 }
 
-void ColaboradoresWidget::onDataReceived(const QJsonObject &data)
+void ColaboradoresWidget::onDataReceived(const QJsonDocument &doc)
 {
-    if (data.contains("colaboradores")) {
-        populateTable(data["colaboradores"].toArray());
-    } else {
-        QJsonArray arr;
-        arr.append(data);
-        populateTable(arr);
+    if (doc.isArray()) {
+        populateTable(doc.array());
     }
 }
