@@ -22,7 +22,7 @@ puts "Criando membros da diretoria..."
 
 presidente = Diretoria.find_or_create_by!(ra: "2024001") do |d|
   d.nome = "Ana Beatriz Silva"
-  d.curso = "Engenharia de Produção"
+  d.curso = "Gestão Empresarial"
   d.cargo = "Presidente"
   d.idade = 22
   d.senha = "123456"
@@ -30,7 +30,7 @@ end
 
 vice = Diretoria.find_or_create_by!(ra: "2024002") do |d|
   d.nome = "Carlos Eduardo Santos"
-  d.curso = "Ciência da Computação"
+  d.curso = "Sistemas Inteligentes"
   d.cargo = "Vice-Presidente"
   d.idade = 21
   d.senha = "123456"
@@ -38,7 +38,7 @@ end
 
 Diretoria.find_or_create_by!(ra: "2024003") do |d|
   d.nome = "Maria Fernanda Costa"
-  d.curso = "Administração"
+  d.curso = "Gestão Empresarial"
   d.cargo = "Diretor-Financeiro"
   d.idade = 21
   d.senha = "123456"
@@ -46,7 +46,7 @@ end
 
 Diretoria.find_or_create_by!(ra: "2024004") do |d|
   d.nome = "Pedro Henrique Lima"
-  d.curso = "Engenharia Florestal"
+  d.curso = "Tecnólogo em Silvicultura"
   d.cargo = "Diretor-Tecnico"
   d.idade = 22
   d.senha = "123456"
@@ -54,7 +54,7 @@ end
 
 Diretoria.find_or_create_by!(ra: "2024005") do |d|
   d.nome = "Juliana Ferreira"
-  d.curso = "Engenharia de Produção"
+  d.curso = "Agroindústria"
   d.cargo = "Diretor-Comercial"
   d.idade = 20
   d.senha = "123456"
@@ -65,16 +65,16 @@ puts "Diretoria criada: #{Diretoria.count}"
 puts "Criando colaboradores..."
 
 colaboradores = [
-  { nome: "Lucas Oliveira", ra: "2025001", curso: "Ciência da Computação", periodo: 4, skills: "Python, React, PostgreSQL", horas_aacc: 120 },
-  { nome: "Mariana Souza", ra: "2025002", curso: "Engenharia Florestal", periodo: 3, skills: "R, GIS, Análise de Dados", horas_aacc: 80 },
-  { nome: "Rafael Pereira", ra: "2025003", curso: "Engenharia de Produção", periodo: 5, skills: "Lean, Six Sigma, Excel", horas_aacc: 200 },
-  { nome: "Camila Rodrigues", ra: "2025004", curso: "Administração", periodo: 4, skills: "Marketing, Social Media, Canva", horas_aacc: 60 },
-  { nome: "Thiago Almeida", ra: "2025005", curso: "Ciência da Computação", periodo: 3, skills: "Java, Spring Boot, Docker", horas_aacc: 150 },
-  { nome: "Isabela Martins", ra: "2025006", curso: "Engenharia Florestal", periodo: 2, skills: "AutoCAD, SketchUp, Floresta", horas_aacc: 40 },
-  { nome: "Gabriel Araújo", ra: "2025007", curso: "Engenharia de Produção", periodo: 4, skills: "Logística, SCADA, PLC", horas_aacc: 300 },
-  { nome: "Ana Carolina Ribeiro", ra: "2025008", curso: "Administração", periodo: 3, skills: "Contabilidade, Financeiro, TOTVS", horas_aacc: 100 },
-  { nome: "Felipe Santos", ra: "2025009", curso: "Ciência da Computação", periodo: 5, skills: "Machine Learning, TensorFlow, Python", horas_aacc: 250 },
-  { nome: "Larissa Lima", ra: "2025010", curso: "Engenharia Florestal", periodo: 4, skills: "Sustentabilidade, Certificações, Floresta", horas_aacc: 90 },
+  { nome: "Lucas Oliveira", ra: "2025001", curso: "Sistemas Inteligentes", periodo: 4, skills: "Python, React, PostgreSQL", horas_aacc: 120 },
+  { nome: "Mariana Souza", ra: "2025002", curso: "Tecnólogo em Silvicultura", periodo: 3, skills: "R, GIS, Análise de Dados", horas_aacc: 80 },
+  { nome: "Rafael Pereira", ra: "2025003", curso: "Gestão Empresarial", periodo: 5, skills: "Lean, Six Sigma, Excel", horas_aacc: 200 },
+  { nome: "Camila Rodrigues", ra: "2025004", curso: "Gestão Empresarial", periodo: 4, skills: "Marketing, Social Media, Canva", horas_aacc: 60 },
+  { nome: "Thiago Almeida", ra: "2025005", curso: "Sistemas Inteligentes", periodo: 3, skills: "Java, Spring Boot, Docker", horas_aacc: 150 },
+  { nome: "Isabela Martins", ra: "2025006", curso: "Tecnólogo em Silvicultura", periodo: 2, skills: "AutoCAD, SketchUp, Floresta", horas_aacc: 40 },
+  { nome: "Gabriel Araújo", ra: "2025007", curso: "Mecanização", periodo: 4, skills: "Logística, SCADA, PLC", horas_aacc: 300 },
+  { nome: "Ana Carolina Ribeiro", ra: "2025008", curso: "Agroindústria", periodo: 3, skills: "Contabilidade, Financeiro, TOTVS", horas_aacc: 100 },
+  { nome: "Felipe Santos", ra: "2025009", curso: "Sistemas Inteligentes", periodo: 5, skills: "Machine Learning, TensorFlow, Python", horas_aacc: 250 },
+  { nome: "Larissa Lima", ra: "2025010", curso: "Tecnólogo em Silvicultura", periodo: 4, skills: "Sustentabilidade, Certificações, Floresta", horas_aacc: 90 },
 ]
 
 colaboradores.each do |attrs|
