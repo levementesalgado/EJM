@@ -3,82 +3,98 @@
 ```mermaid
 graph TB
     subgraph "Frontend — Qt C++ Desktop"
-        UI[Interface Gráfica]
-        GR[Gráficos/Relatórios]
-        AUTH_UI[Login/Tela de Auth]
+        UI[Interface Gráfica — Fusion Style]
+        GR[Gráficos — Qt Charts]
+        AUTH_UI[Login — JWT Auth]
     end
 
-    subgraph "Backend — Rails API Only"
+    subgraph "Backend — Rails 7.2 API Only"
         API[API REST]
         BIZ[Regra de Negócio]
-        JWT[JWT Auth]
-        GRPC_S[gRPC Server]
+        JWT[JWT Auth — manual bcrypt]
     end
 
     subgraph "Tarefas Pesadas — Rust"
         ML[ML Prospecção]
         CALC[Cálculos Financeiros]
-        GRAPH[Geração de Dados Gráficos]
-        GRPC_C[gRPC Client]
+        GRPC_C[gRPC Client — stubs]
     end
 
     subgraph "Banco de Dados"
-        PG[(PostgreSQL)]
-        BK[Backup Criptografado]
+        SQ[(SQLite — portável)]
+    end
+
+    subgraph "Deploy"
+        AI[AppImage ~50MB]
+        LS[Local Storage — ~/.local/share/ejm/]
     end
 
     UI --> API
     GR --> API
     AUTH_UI --> JWT
     API --> BIZ
-    API --> PG
-    API --> GRPC_S
-    GRPC_S --> GRPC_C
+    API --> SQ
     GRPC_C --> ML
     GRPC_C --> CALC
-    GRPC_C --> GRAPH
-    PG --> BK
-    ML --> PG
-    CALC --> PG
+    AI --> LS
+    LS --> SQ
 ```
 
 ## Componentes
 
-### Frontend (Qt C++)
-- **Interface gráfica desktop** — fluida, responsiva
-- **Gráficos** — dados gerados pelo Rust
-- **Tela de login** — autenticação JWT
-- **0 web** — puramente desktop
+### Frontend (Qt 5 C++)
+- **Interface gráfica desktop** — Fusion style (visual Windows XP)
+- **Qt Charts** — bar chart (projetos), pie chart (financeiro)
+- **Sidebar** com navegação e botão selecionado azul
+- **Tabelas** editáveis inline (exceto status)
+- **Filtros** client-side (status + busca textual)
+- **Palette fixa** — ignora GTK do sistema via `QStyleFactory::create("Fusion")`
 
-### Backend (Rails API Only)
-- **API REST** — endpoints para CRUD
-- **Regra de negócio simples** — validações, fluxos
-- **JWT Auth** — autenticação com hash de senhas
-- **gRPC Server** — comunicação com Rust
+### Backend (Rails 7.2 API Only)
+- **API REST** — endpoints para CRUD de todas entidades
+- **Regra de negócio** — validações, fluxos de status
+- **JWT Auth** — `JsonWebToken` encode/decode, bcrypt manual (coluna `senha_hash`)
+- **SQLite** — portável, sem dependência de PostgreSQL
+- **Inflections** — nomes PT-BR customizados (`colaboradores`, `diretorias`)
 
 ### Tarefas Pesadas (Rust)
 - **ML Prospecção** — análise de documentos, tags, tracker de empresas
 - **Cálculos Financeiros** — impostos, descontos, relatórios
-- **Geração de Gráficos** — dados processados para o Qt exibir
-- **gRPC Client** — recebe tarefas do Rails
+- **gRPC Client** — stubs compilados, aguardando integração
 
 ### Banco de Dados
-- **PostgreSQL local** — dados persistentes
-- **Backup criptografado** — segurança dos dados
+- **SQLite** — desenvolvimento e AppImage portável
+- **11 migrações** — diretoria, colaboradores, áreas, clientes, projetos, contratos, prestador_servicos, financeiros, prospeccoes, projeto_areas
+
+### AppImage
+- **Launcher** (`ejm`): copia backend para `~/.local/share/ejm/backend/` (writable)
+- **AppRun**: symlink para `ejm`
+- **Binário**: `ejm-frontend` (Qt compilado)
+- **Squashfs**: ~50MB, gzip, 4 processors paralelos
 
 ## Fluxo de Comunicação
 
 ```
-Qt Desktop → HTTP/REST → Rails API → PostgreSQL
-                  ↓
-            gRPC Server → gRPC Client → Rust (ML/Gráficos)
-                  ↓
-            Resultado → Rails → Qt Desktop (exibe)
+Qt Desktop → HTTP/REST → Rails API → SQLite
+                   ↓
+             Dashboard (gráficos Qt Charts)
 ```
+
+## RBAC — Cargos da Diretoria
+
+| Cargo | Permissões |
+|-------|-----------|
+| Presidente | admin (total) |
+| Vice-Presidente | admin (total) |
+| Diretor-Academico | cadastrar pessoas |
+| Diretor-Financeiro | gerenciar financeiro |
+| Diretor-Comercial | gerenciar projetos |
+| Diretor-Administrativo | gerenciar projetos |
+| Diretor-Tecnico | gerenciar projetos |
 
 ## Segurança
 - JWT para autenticação
-- Hash de senhas (bcrypt)
-- Login específico para cadastro de contas
-- Backup criptografado
-- PostgreSQL local (sem exposição à internet)
+- bcrypt manual (sem `has_secure_password`)
+- Login via RA + senha
+- SQLite local (sem exposição à internet)
+- AppImage roda offline
