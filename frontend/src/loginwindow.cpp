@@ -11,45 +11,7 @@ LoginWindow::LoginWindow(QWidget *parent)
 {
     setupUI();
     setWindowTitle("EJM - Acesso ao Sistema");
-    setFixedSize(320, 260);
-    setStyleSheet(R"(
-        QDialog {
-            background: #ECE9D8;
-            font-family: Tahoma, Arial, sans-serif;
-            font-size: 11px;
-        }
-        QLabel {
-            font-size: 11px;
-            color: #000000;
-        }
-        QLineEdit {
-            background: white;
-            border: 1px solid #7F9DB9;
-            padding: 3px 4px;
-            font-size: 11px;
-            font-family: Tahoma;
-        }
-        QLineEdit:focus {
-            border: 1px solid #316AC5;
-        }
-        QPushButton {
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #fff, stop:1 #ECE9D8);
-            border: 1px solid #ACA899;
-            border-radius: 3px;
-            padding: 3px 10px;
-            font-size: 11px;
-            font-family: Tahoma;
-            min-height: 22px;
-        }
-        QPushButton:hover {
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #fff, stop:1 #D6D2C2);
-            border: 1px solid #316AC5;
-        }
-        QPushButton:pressed {
-            background: #D6D2C2;
-            border: 1px inset #ACA899;
-        }
-    )");
+    setFixedSize(340, 280);
 
     connect(apiClient, &ApiClient::loginResponse, this, [this](const QJsonObject &response, bool success) {
         if (success) {
@@ -73,12 +35,12 @@ QString LoginWindow::getAuthToken() const { return authToken; }
 void LoginWindow::setupUI()
 {
     QVBoxLayout *mainLayout = new QVBoxLayout(this);
-    mainLayout->setContentsMargins(16, 16, 16, 16);
+    mainLayout->setContentsMargins(20, 16, 20, 16);
     mainLayout->setSpacing(6);
 
     QLabel *titleLabel = new QLabel("EJM");
     titleLabel->setAlignment(Qt::AlignCenter);
-    titleLabel->setStyleSheet("font-size: 20px; font-weight: bold; color: #2A56A5; padding: 4px; font-family: Tahoma;");
+    titleLabel->setStyleSheet("font-size: 22px; font-weight: bold; color: #2A56A5; padding: 4px; font-family: Tahoma;");
     mainLayout->addWidget(titleLabel);
 
     QFrame *line = new QFrame;
@@ -91,8 +53,10 @@ void LoginWindow::setupUI()
     subtitleLabel->setStyleSheet("font-size: 10px; color: #666; margin-bottom: 8px; font-family: Tahoma;");
     mainLayout->addWidget(subtitleLabel);
 
+    mainLayout->addSpacing(4);
+
     QLabel *raLabel = new QLabel("Registro Acadêmico (RA):");
-    raLabel->setStyleSheet("font-weight: bold; font-size: 11px;");
+    raLabel->setStyleSheet("font-weight: bold; font-size: 11px; font-family: Tahoma;");
     mainLayout->addWidget(raLabel);
 
     raInput = new QLineEdit;
@@ -100,7 +64,7 @@ void LoginWindow::setupUI()
     mainLayout->addWidget(raInput);
 
     QLabel *senhaLabel = new QLabel("Senha:");
-    senhaLabel->setStyleSheet("font-weight: bold; font-size: 11px;");
+    senhaLabel->setStyleSheet("font-weight: bold; font-size: 11px; font-family: Tahoma;");
     mainLayout->addWidget(senhaLabel);
 
     senhaInput = new QLineEdit;
@@ -108,7 +72,7 @@ void LoginWindow::setupUI()
     senhaInput->setPlaceholderText("Digite sua senha");
     mainLayout->addWidget(senhaInput);
 
-    mainLayout->addSpacing(8);
+    mainLayout->addSpacing(12);
 
     QHBoxLayout *btnLayout = new QHBoxLayout;
     btnLayout->addStretch();

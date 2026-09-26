@@ -29,6 +29,24 @@ int main(int argc, char *argv[])
     p.setColor(QPalette::Disabled, QPalette::ButtonText, QColor(128, 128, 128));
     app.setPalette(p);
 
+    app.setStyleSheet(R"(
+        QMessageBox {
+            background: #ECE9D8;
+        }
+        QMessageBox QLabel {
+            color: #000;
+            font-size: 11px;
+            font-family: Tahoma;
+        }
+        QMessageBox QPushButton {
+            min-width: 75px;
+            min-height: 23px;
+        }
+        QDialog {
+            background: #ECE9D8;
+        }
+    )");
+
     LoginWindow loginWindow;
 
     if (loginWindow.exec() == QDialog::Accepted) {

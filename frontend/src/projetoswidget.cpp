@@ -108,6 +108,10 @@ void ProjetosWidget::populateTable(const QJsonArray &projetos)
         for (const auto &a : areas) areaNames.append(formatSnakeCase(a.toString()));
         table->setItem(i, 5, new QTableWidgetItem(areaNames.join(", ")));
         table->setItem(i, 6, new QTableWidgetItem(QString::number(p["total_horas"].toInt()) + "h"));
+
+        // ID e Status somente leitura
+        table->item(i, 0)->setFlags(table->item(i, 0)->flags() & ~Qt::ItemIsEditable);
+        table->item(i, 3)->setFlags(table->item(i, 3)->flags() & ~Qt::ItemIsEditable);
     }
 
     table->resizeColumnsToContents();
@@ -159,8 +163,6 @@ void ProjetosWidget::onAprovar()
     int row = table->currentRow();
     if (row < 0) { QMessageBox::warning(this, "Erro", "Selecione um projeto."); return; }
     int id = table->item(row, 0)->text().toInt();
-    QString status = table->item(row, 3)->text();
-    if (status != "Pendente") { QMessageBox::warning(this, "Erro", "Só é possível aprovar projetos pendentes."); return; }
     apiClient->aprovarProjeto(id);
 }
 
@@ -169,8 +171,6 @@ void ProjetosWidget::onReprovar()
     int row = table->currentRow();
     if (row < 0) { QMessageBox::warning(this, "Erro", "Selecione um projeto."); return; }
     int id = table->item(row, 0)->text().toInt();
-    QString status = table->item(row, 3)->text();
-    if (status != "Pendente") { QMessageBox::warning(this, "Erro", "Só é possível reprovar projetos pendentes."); return; }
     apiClient->reprovarProjeto(id);
 }
 
@@ -179,8 +179,6 @@ void ProjetosWidget::onIniciar()
     int row = table->currentRow();
     if (row < 0) { QMessageBox::warning(this, "Erro", "Selecione um projeto."); return; }
     int id = table->item(row, 0)->text().toInt();
-    QString status = table->item(row, 3)->text();
-    if (status != "Aprovado") { QMessageBox::warning(this, "Erro", "Só é possível iniciar projetos aprovados."); return; }
     apiClient->iniciarProjeto(id);
 }
 
@@ -189,7 +187,5 @@ void ProjetosWidget::onConcluir()
     int row = table->currentRow();
     if (row < 0) { QMessageBox::warning(this, "Erro", "Selecione um projeto."); return; }
     int id = table->item(row, 0)->text().toInt();
-    QString status = table->item(row, 3)->text();
-    if (status != "Em Andamento") { QMessageBox::warning(this, "Erro", "Só é possível concluir projetos em andamento."); return; }
     apiClient->concluirProjeto(id);
 }
