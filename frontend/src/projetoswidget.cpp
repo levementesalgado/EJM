@@ -5,6 +5,7 @@
 #include <QHeaderView>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QFrame>
 
 ProjetosWidget::ProjetosWidget(ApiClient *client, QWidget *parent)
     : QWidget(parent)
@@ -24,25 +25,31 @@ void ProjetosWidget::setupUI()
     QVBoxLayout *mainLayout = new QVBoxLayout(this);
 
     QLabel *title = new QLabel("Gestão de Projetos");
-    title->setStyleSheet("font-size: 22px; font-weight: bold; color: #2c3e50;");
+    title->setStyleSheet("font-size: 16px; font-weight: bold; color: #000080; font-family: Tahoma;");
     mainLayout->addWidget(title);
+
+    QFrame *line = new QFrame;
+    line->setFrameShape(QFrame::HLine);
+    line->setFrameShadow(QFrame::Sunken);
+    mainLayout->addWidget(line);
 
     QHBoxLayout *toolbar = new QHBoxLayout;
 
     searchInput = new QLineEdit;
     searchInput->setPlaceholderText("Buscar projetos...");
-    searchInput->setMaximumWidth(300);
+    searchInput->setMaximumWidth(250);
+    toolbar->addWidget(new QLabel("Filtro:"));
     toolbar->addWidget(searchInput);
 
     statusFilter = new QComboBox;
     statusFilter->addItems({"Todos", "Pendente", "Aprovado", "Em Andamento", "Concluído", "Reprovado"});
-    statusFilter->setMaximumWidth(150);
+    statusFilter->setMaximumWidth(130);
+    toolbar->addWidget(new QLabel("Status:"));
     toolbar->addWidget(statusFilter);
 
     toolbar->addStretch();
 
-    QPushButton *novoBtn = new QPushButton("+ Novo Projeto");
-    novoBtn->setStyleSheet("QPushButton { background: #3498db; color: white; padding: 8px 16px; border-radius: 4px; font-weight: bold; } QPushButton:hover { background: #2980b9; }");
+    QPushButton *novoBtn = new QPushButton("Novo Projeto...");
     connect(novoBtn, &QPushButton::clicked, this, &ProjetosWidget::onNovoProjeto);
     toolbar->addWidget(novoBtn);
 
@@ -53,29 +60,25 @@ void ProjetosWidget::setupUI()
     table->setHorizontalHeaderLabels({"ID", "Título", "Cliente", "Status", "Valor", "Áreas", "Horas"});
     table->horizontalHeader()->setStretchLastSection(true);
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
+    table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table->setAlternatingRowColors(true);
-    table->setStyleSheet("QTableWidget { background: white; gridline-color: #ecf0f1; } QHeaderView::section { background: #34495e; color: white; padding: 8px; border: none; }");
     table->verticalHeader()->setVisible(false);
     mainLayout->addWidget(table);
 
     QHBoxLayout *actions = new QHBoxLayout;
     aprovarBtn = new QPushButton("Aprovar");
-    aprovarBtn->setStyleSheet("QPushButton { background: #27ae60; color: white; padding: 8px 16px; border-radius: 4px; } QPushButton:hover { background: #219a52; }");
     connect(aprovarBtn, &QPushButton::clicked, this, &ProjetosWidget::onAprovar);
     actions->addWidget(aprovarBtn);
 
     reprovarBtn = new QPushButton("Reprovar");
-    reprovarBtn->setStyleSheet("QPushButton { background: #e74c3c; color: white; padding: 8px 16px; border-radius: 4px; } QPushButton:hover { background: #c0392b; }");
     connect(reprovarBtn, &QPushButton::clicked, this, &ProjetosWidget::onReprovar);
     actions->addWidget(reprovarBtn);
 
     iniciarBtn = new QPushButton("Iniciar");
-    iniciarBtn->setStyleSheet("QPushButton { background: #f39c12; color: white; padding: 8px 16px; border-radius: 4px; } QPushButton:hover { background: #d68910; }");
     connect(iniciarBtn, &QPushButton::clicked, this, &ProjetosWidget::onIniciar);
     actions->addWidget(iniciarBtn);
 
     concluirBtn = new QPushButton("Concluir");
-    concluirBtn->setStyleSheet("QPushButton { background: #8e44ad; color: white; padding: 8px 16px; border-radius: 4px; } QPushButton:hover { background: #7d3c98; }");
     connect(concluirBtn, &QPushButton::clicked, this, &ProjetosWidget::onConcluir);
     actions->addWidget(concluirBtn);
 
@@ -111,11 +114,6 @@ void ProjetosWidget::onDataReceived(const QJsonDocument &doc)
 {
     if (doc.isArray()) {
         populateTable(doc.array());
-    } else {
-        QJsonObject json = doc.object();
-        if (json.contains("titulo")) {
-            refresh();
-        }
     }
 }
 

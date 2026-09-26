@@ -4,6 +4,7 @@
 #include <QHeaderView>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QFrame>
 
 ColaboradoresWidget::ColaboradoresWidget(ApiClient *client, QWidget *parent)
     : QWidget(parent)
@@ -22,14 +23,20 @@ void ColaboradoresWidget::setupUI()
 {
     QVBoxLayout *mainLayout = new QVBoxLayout(this);
 
-    QLabel *title = new QLabel("Colaboradores");
-    title->setStyleSheet("font-size: 22px; font-weight: bold; color: #2c3e50;");
+    QLabel *title = new QLabel("Cadastro de Colaboradores");
+    title->setStyleSheet("font-size: 16px; font-weight: bold; color: #000080; font-family: Tahoma;");
     mainLayout->addWidget(title);
+
+    QFrame *line = new QFrame;
+    line->setFrameShape(QFrame::HLine);
+    line->setFrameShadow(QFrame::Sunken);
+    mainLayout->addWidget(line);
 
     QHBoxLayout *toolbar = new QHBoxLayout;
     searchInput = new QLineEdit;
     searchInput->setPlaceholderText("Buscar colaboradores...");
     searchInput->setMaximumWidth(300);
+    toolbar->addWidget(new QLabel("Filtro:"));
     toolbar->addWidget(searchInput);
     toolbar->addStretch();
     mainLayout->addLayout(toolbar);
@@ -39,8 +46,8 @@ void ColaboradoresWidget::setupUI()
     table->setHorizontalHeaderLabels({"Nome", "RA", "Curso", "Período", "Horas AACC", "Disponível", "Projetos"});
     table->horizontalHeader()->setStretchLastSection(true);
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
+    table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table->setAlternatingRowColors(true);
-    table->setStyleSheet("QTableWidget { background: white; gridline-color: #ecf0f1; } QHeaderView::section { background: #9b59b6; color: white; padding: 8px; border: none; }");
     table->verticalHeader()->setVisible(false);
     mainLayout->addWidget(table);
 }

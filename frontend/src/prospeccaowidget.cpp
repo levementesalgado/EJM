@@ -5,6 +5,7 @@
 #include <QHeaderView>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QFrame>
 
 ProspeccaoWidget::ProspeccaoWidget(ApiClient *client, QWidget *parent)
     : QWidget(parent)
@@ -24,28 +25,31 @@ void ProspeccaoWidget::setupUI()
     QVBoxLayout *mainLayout = new QVBoxLayout(this);
 
     QLabel *title = new QLabel("Prospecção de Clientes");
-    title->setStyleSheet("font-size: 22px; font-weight: bold; color: #2c3e50;");
+    title->setStyleSheet("font-size: 16px; font-weight: bold; color: #000080; font-family: Tahoma;");
     mainLayout->addWidget(title);
 
+    QFrame *line = new QFrame;
+    line->setFrameShape(QFrame::HLine);
+    line->setFrameShadow(QFrame::Sunken);
+    mainLayout->addWidget(line);
+
     QHBoxLayout *toolbar = new QHBoxLayout;
+    toolbar->addWidget(new QLabel("Status:"));
     statusFilter = new QComboBox;
     statusFilter->addItems({"Todas", "Pendente", "Analisando", "Convertido", "Perdido"});
-    statusFilter->setMaximumWidth(150);
+    statusFilter->setMaximumWidth(130);
     toolbar->addWidget(statusFilter);
     toolbar->addStretch();
 
     QPushButton *analisarBtn = new QPushButton("Analisar (ML)");
-    analisarBtn->setStyleSheet("QPushButton { background: #e74c3c; color: white; padding: 8px 16px; border-radius: 4px; font-weight: bold; } QPushButton:hover { background: #c0392b; }");
     connect(analisarBtn, &QPushButton::clicked, this, &ProspeccaoWidget::onAnalisar);
     toolbar->addWidget(analisarBtn);
 
-    QPushButton *converterBtn = new QPushButton("Converter");
-    converterBtn->setStyleSheet("QPushButton { background: #27ae60; color: white; padding: 8px 16px; border-radius: 4px; } QPushButton:hover { background: #219a52; }");
+    QPushButton *converterBtn = new QPushButton("Converter em Projeto");
     connect(converterBtn, &QPushButton::clicked, this, &ProspeccaoWidget::onConverter);
     toolbar->addWidget(converterBtn);
 
-    QPushButton *perderBtn = new QPushButton("Perdida");
-    perderBtn->setStyleSheet("QPushButton { background: #95a5a6; color: white; padding: 8px 16px; border-radius: 4px; } QPushButton:hover { background: #7f8c8d; }");
+    QPushButton *perderBtn = new QPushButton("Marcar como Perdida");
     connect(perderBtn, &QPushButton::clicked, this, &ProspeccaoWidget::onPerder);
     toolbar->addWidget(perderBtn);
 
@@ -56,8 +60,8 @@ void ProspeccaoWidget::setupUI()
     table->setHorizontalHeaderLabels({"ID", "Cliente", "Status", "Tags", "Criado em"});
     table->horizontalHeader()->setStretchLastSection(true);
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
+    table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table->setAlternatingRowColors(true);
-    table->setStyleSheet("QTableWidget { background: white; gridline-color: #ecf0f1; } QHeaderView::section { background: #e74c3c; color: white; padding: 8px; border: none; }");
     table->verticalHeader()->setVisible(false);
     mainLayout->addWidget(table);
 }

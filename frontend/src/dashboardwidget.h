@@ -2,9 +2,8 @@
 #define DASHBOARDWIDGET_H
 
 #include <QWidget>
-#include <QVBoxLayout>
+#include <QTableWidget>
 #include <QLabel>
-#include <QJsonObject>
 #include "api_client.h"
 
 class DashboardWidget : public QWidget
@@ -17,17 +16,21 @@ public:
 public slots:
     void refresh();
 
+private slots:
+    void onDataReceived(const QJsonObject &data);
+
 private:
     void setupUI();
-    void updateCards(const QJsonObject &data);
+    QWidget* createCard(const QString &title, QLabel **valueLabel);
 
     ApiClient *apiClient;
-    QLabel *projetosTotalLabel;
-    QLabel *projetosAndamentoLabel;
-    QLabel *clientesLabel;
+    QTableWidget *projetosTable;
+    QLabel *totalProjetosLabel;
+    QLabel *emAndamentoLabel;
+    QLabel *concluidosLabel;
+    QLabel *valorTotalLabel;
     QLabel *colaboradoresLabel;
-    QLabel *saldoLabel;
-    QLabel *prospeccoesLabel;
+    QLabel *clientesAtivosLabel;
 };
 
 #endif // DASHBOARDWIDGET_H

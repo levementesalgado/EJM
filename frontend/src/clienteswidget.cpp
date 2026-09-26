@@ -5,6 +5,7 @@
 #include <QHeaderView>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QFrame>
 
 ClientesWidget::ClientesWidget(ApiClient *client, QWidget *parent)
     : QWidget(parent)
@@ -23,19 +24,24 @@ void ClientesWidget::setupUI()
 {
     QVBoxLayout *mainLayout = new QVBoxLayout(this);
 
-    QLabel *title = new QLabel("Clientes");
-    title->setStyleSheet("font-size: 22px; font-weight: bold; color: #2c3e50;");
+    QLabel *title = new QLabel("Cadastro de Clientes");
+    title->setStyleSheet("font-size: 16px; font-weight: bold; color: #000080; font-family: Tahoma;");
     mainLayout->addWidget(title);
+
+    QFrame *line = new QFrame;
+    line->setFrameShape(QFrame::HLine);
+    line->setFrameShadow(QFrame::Sunken);
+    mainLayout->addWidget(line);
 
     QHBoxLayout *toolbar = new QHBoxLayout;
     searchInput = new QLineEdit;
     searchInput->setPlaceholderText("Buscar clientes...");
     searchInput->setMaximumWidth(300);
+    toolbar->addWidget(new QLabel("Filtro:"));
     toolbar->addWidget(searchInput);
     toolbar->addStretch();
 
-    QPushButton *novoBtn = new QPushButton("+ Novo Cliente");
-    novoBtn->setStyleSheet("QPushButton { background: #27ae60; color: white; padding: 8px 16px; border-radius: 4px; font-weight: bold; } QPushButton:hover { background: #219a52; }");
+    QPushButton *novoBtn = new QPushButton("Novo Cliente...");
     connect(novoBtn, &QPushButton::clicked, this, &ClientesWidget::onNovoCliente);
     toolbar->addWidget(novoBtn);
     mainLayout->addLayout(toolbar);
@@ -45,8 +51,8 @@ void ClientesWidget::setupUI()
     table->setHorizontalHeaderLabels({"Razão Social", "CNPJ", "Telefone", "Email", "Projetos", "Ativos"});
     table->horizontalHeader()->setStretchLastSection(true);
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
+    table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table->setAlternatingRowColors(true);
-    table->setStyleSheet("QTableWidget { background: white; gridline-color: #ecf0f1; } QHeaderView::section { background: #27ae60; color: white; padding: 8px; border: none; }");
     table->verticalHeader()->setVisible(false);
     mainLayout->addWidget(table);
 }
