@@ -1,0 +1,65 @@
+#!/bin/bash
+set -e
+
+APPDIR="$(dirname "$(readlink -f "$0")")"
+BACKEND_DIR="$APPDIR/app"
+FRONTEND_BIN="$APPDIR/ejm-frontend"
+DATA_DIR="$HOME/.local/share/ejm"
+DB_FILE="$DATA_DIR/ejm.sqlite3"
+
+mkdir -p "$DATA_DIR"
+
+# Usar Ruby do sistema
+if ! command -v ruby &> /dev/null; then
+    echo "ERRO: Ruby não encontrado. Instale ruby."
+    exit 1
+fi
+
+export RAILS_ENV=production
+
+# Configurar database SQLite
+cat > "$BACKEND_DIR/config/database.yml" << DBEOF
+default: &default
+  adapter: sqlite3
+  pool: 5
+  timeout: 5000
+
+production:
+  <<: *default
+  database: $DB_FILE
+DBEOF
+
+# Instalar gems se necessário
+if [ ! -d "$BACKEND_DIR/vendor/bundle/ruby" ]; then
+    cd "$BACKEND_DIR"
+    bundle install --deployment --without development test 2>/dev/null || bundle install
+fi
+
+# Criar banco se não existir
+if [ ! -f "$DB_FILE" ]; then
+    cd "$BACKEND_DIR"
+    bundle exec rake db:create db:migrate db:seed 2>/dev/null || true
+fi
+
+# Iniciar backend
+cd "$BACKEND_DIR"
+bundle exec puma -b tcp://127.0.0.1:3000 -d --pid /tmp/ejm-puma.pid 2>/dev/null || true
+
+sleep 2
+
+# Iniciar frontend
+if [ -x "$FRONTEND_BIN" ]; then
+    "$FRONTEND_BIN" &
+    FRONTEND_PID=$!
+else
+    echo "ERRO: Front não encontrado"
+    exit 1
+fi
+
+cleanup() {
+    [ -f /tmp/ejm-puma.pid ] && kill $(cat /tmp/ejm-puma.pid) 2>/dev/null && rm -f /tmp/ejm-puma.pid
+    [ -n "$FRONTEND_PID" ] && kill $FRONTEND_PID 2>/dev/null
+}
+
+trap cleanup EXIT INT TERM
+wait $FRONTEND_PID 2>/dev/null || true
