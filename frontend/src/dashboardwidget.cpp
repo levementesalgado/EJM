@@ -15,13 +15,13 @@
 #include <QtCharts/QValueAxis>
 #include <QtCharts/QPieSeries>
 #include <QtCharts/QPieSlice>
+#include "formatutils.h"
 
 using namespace QtCharts;
 
 DashboardWidget::DashboardWidget(ApiClient *client, QWidget *parent)
     : QWidget(parent)
     , apiClient(client)
-    , chartsPopulated(false)
 {
     setupUI();
     connect(apiClient, &ApiClient::dashboardReceived, this, &DashboardWidget::onDataReceived);
@@ -190,24 +190,25 @@ void DashboardWidget::onDataReceived(const QJsonObject &data)
     // Clear old pie chart
     financeiroChart->removeAllSeries();
 
-    // Pie chart: financeiro
+    // Pie chart: financeiro (entradas/saidas/saldo)
     QJsonObject financeiro = data["financeiro"].toObject();
-    QPieSeries *pieSeries = new QPieSeries;
-    pieSeries->append("Receitas", financeiro["receitas"].toDouble());
-    pieSeries->append("Despesas Pessoais", financeiro["despesas_pessoais"].toDouble());
-    pieSeries->append("Despesas Fixas", financeiro["despesas_fixas"].toDouble());
-    pieSeries->append("Lucro", financeiro["lucro"].toDouble());
+    double entradas = financeiro["entradas"].toDouble();
+    double saidas = financeiro["saidas"].toDouble();
 
-    QList<QPieSlice*> slices = pieSeries->slices();
-    if (slices.size() > 0) slices[0]->setBrush(QBrush(QColor(40, 167, 69)));
-    if (slices.size() > 1) slices[1]->setBrush(QBrush(QColor(255, 193, 7)));
-    if (slices.size() > 2) slices[2]->setBrush(QBrush(QColor(220, 53, 69)));
-    if (slices.size() > 3) slices[3]->setBrush(QBrush(QColor(0, 123, 255)));
+    if (entradas > 0 || saidas > 0) {
+        QPieSeries *pieSeries = new QPieSeries;
+        pieSeries->append("Entradas", entradas);
+        pieSeries->append("Saídas", saidas);
 
-    for (QPieSlice *s : slices)
-        s->setLabelVisible(true);
+        QList<QPieSlice*> slices = pieSeries->slices();
+        slices[0]->setBrush(QBrush(QColor(40, 167, 69)));
+        slices[1]->setBrush(QBrush(QColor(220, 53, 69)));
 
-    financeiroChart->addSeries(pieSeries);
+        for (QPieSlice *s : slices)
+            s->setLabelVisible(true);
+
+        financeiroChart->addSeries(pieSeries);
+    }
 
     // Table: projetos recentes
     QJsonArray recentes = projetos["recentes"].toArray();
@@ -215,7 +216,7 @@ void DashboardWidget::onDataReceived(const QJsonObject &data)
     for (int i = 0; i < recentes.size(); i++) {
         QJsonObject p = recentes[i].toObject();
         projetosTable->setItem(i, 0, new QTableWidgetItem(p["titulo"].toString()));
-        projetosTable->setItem(i, 1, new QTableWidgetItem(p["status"].toString()));
+        projetosTable->setItem(i, 1, new QTableWidgetItem(formatSnakeCase(p["status"].toString())));
         projetosTable->setItem(i, 2, new QTableWidgetItem(p["cliente"].toString()));
         projetosTable->setItem(i, 3, new QTableWidgetItem(QString("R$ %1").arg(p["valor"].toDouble(), 0, 'f', 2)));
     }

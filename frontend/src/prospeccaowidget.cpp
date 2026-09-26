@@ -1,4 +1,5 @@
 #include "prospeccaowidget.h"
+#include "formatutils.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QMessageBox>
@@ -60,7 +61,7 @@ void ProspeccaoWidget::setupUI()
     table->setHorizontalHeaderLabels({"ID", "Cliente", "Status", "Tags", "Criado em"});
     table->horizontalHeader()->setStretchLastSection(true);
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    table->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::SelectedClicked);
     table->setAlternatingRowColors(true);
     table->verticalHeader()->setVisible(false);
     mainLayout->addWidget(table);
@@ -74,7 +75,7 @@ void ProspeccaoWidget::populateTable(const QJsonArray &prospeccoes)
         QJsonObject cliente = p["cliente"].toObject();
         table->setItem(i, 0, new QTableWidgetItem(QString::number(p["id"].toInt())));
         table->setItem(i, 1, new QTableWidgetItem(cliente["razao_social"].toString()));
-        table->setItem(i, 2, new QTableWidgetItem(p["status"].toString()));
+        table->setItem(i, 2, new QTableWidgetItem(formatSnakeCase(p["status"].toString())));
         table->setItem(i, 3, new QTableWidgetItem(p["tags"].toString()));
         table->setItem(i, 4, new QTableWidgetItem(p["created_at"].toString().left(10)));
     }

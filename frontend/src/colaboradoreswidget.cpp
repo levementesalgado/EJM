@@ -1,4 +1,5 @@
 #include "colaboradoreswidget.h"
+#include "formatutils.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -46,7 +47,7 @@ void ColaboradoresWidget::setupUI()
     table->setHorizontalHeaderLabels({"Nome", "RA", "Curso", "Período", "Horas AACC", "Disponível", "Projetos"});
     table->horizontalHeader()->setStretchLastSection(true);
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    table->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::SelectedClicked);
     table->setAlternatingRowColors(true);
     table->verticalHeader()->setVisible(false);
     mainLayout->addWidget(table);
@@ -59,7 +60,7 @@ void ColaboradoresWidget::populateTable(const QJsonArray &colaboradores)
         QJsonObject c = colaboradores[i].toObject();
         table->setItem(i, 0, new QTableWidgetItem(c["nome"].toString()));
         table->setItem(i, 1, new QTableWidgetItem(c["ra"].toString()));
-        table->setItem(i, 2, new QTableWidgetItem(c["curso"].toString()));
+        table->setItem(i, 2, new QTableWidgetItem(formatSnakeCase(c["curso"].toString())));
         table->setItem(i, 3, new QTableWidgetItem(QString::number(c["periodo"].toInt())));
         table->setItem(i, 4, new QTableWidgetItem(QString::number(c["horas_aacc"].toInt()) + "h"));
         table->setItem(i, 5, new QTableWidgetItem(QString::number(c["horas_disponiveis"].toInt()) + "h"));

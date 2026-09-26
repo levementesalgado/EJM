@@ -1,4 +1,5 @@
 #include "projetoswidget.h"
+#include "formatutils.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QMessageBox>
@@ -62,7 +63,7 @@ void ProjetosWidget::setupUI()
     table->setHorizontalHeaderLabels({"ID", "Título", "Cliente", "Status", "Valor", "Áreas", "Horas"});
     table->horizontalHeader()->setStretchLastSection(true);
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    table->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::SelectedClicked);
     table->setAlternatingRowColors(true);
     table->verticalHeader()->setVisible(false);
     mainLayout->addWidget(table);
@@ -99,12 +100,12 @@ void ProjetosWidget::populateTable(const QJsonArray &projetos)
         table->setItem(i, 0, new QTableWidgetItem(QString::number(p["id"].toInt())));
         table->setItem(i, 1, new QTableWidgetItem(p["titulo"].toString()));
         table->setItem(i, 2, new QTableWidgetItem(cliente["razao_social"].toString()));
-        table->setItem(i, 3, new QTableWidgetItem(p["status"].toString()));
+        table->setItem(i, 3, new QTableWidgetItem(formatSnakeCase(p["status"].toString())));
         table->setItem(i, 4, new QTableWidgetItem(QString("R$ %1").arg(p["valor"].toDouble(), 0, 'f', 2)));
 
         QJsonArray areas = p["areas"].toArray();
         QStringList areaNames;
-        for (const auto &a : areas) areaNames.append(a.toString());
+        for (const auto &a : areas) areaNames.append(formatSnakeCase(a.toString()));
         table->setItem(i, 5, new QTableWidgetItem(areaNames.join(", ")));
         table->setItem(i, 6, new QTableWidgetItem(QString::number(p["total_horas"].toInt()) + "h"));
     }
@@ -159,7 +160,7 @@ void ProjetosWidget::onAprovar()
     if (row < 0) { QMessageBox::warning(this, "Erro", "Selecione um projeto."); return; }
     int id = table->item(row, 0)->text().toInt();
     QString status = table->item(row, 3)->text();
-    if (status != "pendente") { QMessageBox::warning(this, "Erro", "Só é possível aprovar projetos pendentes."); return; }
+    if (status != "Pendente") { QMessageBox::warning(this, "Erro", "Só é possível aprovar projetos pendentes."); return; }
     apiClient->aprovarProjeto(id);
 }
 
@@ -169,7 +170,7 @@ void ProjetosWidget::onReprovar()
     if (row < 0) { QMessageBox::warning(this, "Erro", "Selecione um projeto."); return; }
     int id = table->item(row, 0)->text().toInt();
     QString status = table->item(row, 3)->text();
-    if (status != "pendente") { QMessageBox::warning(this, "Erro", "Só é possível reprovar projetos pendentes."); return; }
+    if (status != "Pendente") { QMessageBox::warning(this, "Erro", "Só é possível reprovar projetos pendentes."); return; }
     apiClient->reprovarProjeto(id);
 }
 
@@ -179,7 +180,7 @@ void ProjetosWidget::onIniciar()
     if (row < 0) { QMessageBox::warning(this, "Erro", "Selecione um projeto."); return; }
     int id = table->item(row, 0)->text().toInt();
     QString status = table->item(row, 3)->text();
-    if (status != "aprovado") { QMessageBox::warning(this, "Erro", "Só é possível iniciar projetos aprovados."); return; }
+    if (status != "Aprovado") { QMessageBox::warning(this, "Erro", "Só é possível iniciar projetos aprovados."); return; }
     apiClient->iniciarProjeto(id);
 }
 
@@ -189,6 +190,6 @@ void ProjetosWidget::onConcluir()
     if (row < 0) { QMessageBox::warning(this, "Erro", "Selecione um projeto."); return; }
     int id = table->item(row, 0)->text().toInt();
     QString status = table->item(row, 3)->text();
-    if (status != "em_andamento") { QMessageBox::warning(this, "Erro", "Só é possível concluir projetos em andamento."); return; }
+    if (status != "Em Andamento") { QMessageBox::warning(this, "Erro", "Só é possível concluir projetos em andamento."); return; }
     apiClient->concluirProjeto(id);
 }

@@ -1,4 +1,5 @@
 #include "clienteswidget.h"
+#include "formatutils.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QMessageBox>
@@ -51,7 +52,7 @@ void ClientesWidget::setupUI()
     table->setHorizontalHeaderLabels({"Razão Social", "CNPJ", "Telefone", "Email", "Projetos", "Ativos"});
     table->horizontalHeader()->setStretchLastSection(true);
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    table->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::SelectedClicked);
     table->setAlternatingRowColors(true);
     table->verticalHeader()->setVisible(false);
     mainLayout->addWidget(table);
