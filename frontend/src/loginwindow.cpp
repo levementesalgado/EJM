@@ -14,7 +14,7 @@ LoginWindow::LoginWindow(QWidget *parent)
     setFixedSize(320, 260);
     setStyleSheet(R"(
         QDialog {
-            background: #C0C0C0;
+            background: #ECE9D8;
             font-family: Tahoma, Arial, sans-serif;
             font-size: 11px;
         }
@@ -24,21 +24,30 @@ LoginWindow::LoginWindow(QWidget *parent)
         }
         QLineEdit {
             background: white;
-            border: 2px inset #DFDFDF;
-            padding: 3px;
+            border: 1px solid #7F9DB9;
+            padding: 3px 4px;
             font-size: 11px;
             font-family: Tahoma;
         }
+        QLineEdit:focus {
+            border: 1px solid #316AC5;
+        }
         QPushButton {
-            background: #C0C0C0;
-            border: 2px outset #DFDFDF;
-            padding: 4px 12px;
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #fff, stop:1 #ECE9D8);
+            border: 1px solid #ACA899;
+            border-radius: 3px;
+            padding: 3px 10px;
             font-size: 11px;
             font-family: Tahoma;
             min-height: 22px;
         }
+        QPushButton:hover {
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #fff, stop:1 #D6D2C2);
+            border: 1px solid #316AC5;
+        }
         QPushButton:pressed {
-            border: 2px inset #DFDFDF;
+            background: #D6D2C2;
+            border: 1px inset #ACA899;
         }
     )");
 
@@ -64,12 +73,12 @@ QString LoginWindow::getAuthToken() const { return authToken; }
 void LoginWindow::setupUI()
 {
     QVBoxLayout *mainLayout = new QVBoxLayout(this);
-    mainLayout->setContentsMargins(12, 12, 12, 12);
+    mainLayout->setContentsMargins(16, 16, 16, 16);
     mainLayout->setSpacing(6);
 
     QLabel *titleLabel = new QLabel("EJM");
     titleLabel->setAlignment(Qt::AlignCenter);
-    titleLabel->setStyleSheet("font-size: 20px; font-weight: bold; color: #000080; padding: 4px; font-family: Tahoma;");
+    titleLabel->setStyleSheet("font-size: 20px; font-weight: bold; color: #2A56A5; padding: 4px; font-family: Tahoma;");
     mainLayout->addWidget(titleLabel);
 
     QFrame *line = new QFrame;
@@ -79,7 +88,7 @@ void LoginWindow::setupUI()
 
     QLabel *subtitleLabel = new QLabel("Sistema de Gestão - Empresa Júnior");
     subtitleLabel->setAlignment(Qt::AlignCenter);
-    subtitleLabel->setStyleSheet("font-size: 10px; color: #808080; margin-bottom: 8px; font-family: Tahoma;");
+    subtitleLabel->setStyleSheet("font-size: 10px; color: #666; margin-bottom: 8px; font-family: Tahoma;");
     mainLayout->addWidget(subtitleLabel);
 
     QLabel *raLabel = new QLabel("Registro Acadêmico (RA):");

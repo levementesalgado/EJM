@@ -4,7 +4,11 @@
 #include <QWidget>
 #include <QTableWidget>
 #include <QLabel>
+#include <QtCharts/QChart>
+#include <QtCharts/QChartView>
 #include "api_client.h"
+
+using namespace QtCharts;
 
 class DashboardWidget : public QWidget
 {
@@ -25,12 +29,15 @@ private:
 
     ApiClient *apiClient;
     QTableWidget *projetosTable;
+    QChart *projetosChart;
+    QChart *financeiroChart;
     QLabel *totalProjetosLabel;
+    QLabel *pendentesLabel;
     QLabel *emAndamentoLabel;
     QLabel *concluidosLabel;
     QLabel *valorTotalLabel;
     QLabel *colaboradoresLabel;
-    QLabel *clientesAtivosLabel;
+    QLabel *clientesLabel;
 };
 
 #endif // DASHBOARDWIDGET_H
