@@ -13,6 +13,7 @@ ProjetosWidget::ProjetosWidget(ApiClient *client, QWidget *parent)
 {
     setupUI();
     connect(apiClient, &ApiClient::projetosReceived, this, &ProjetosWidget::onDataReceived);
+    connect(statusFilter, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &ProjetosWidget::onFilterChanged);
 }
 
 void ProjetosWidget::refresh()
@@ -35,16 +36,17 @@ void ProjetosWidget::setupUI()
 
     QHBoxLayout *toolbar = new QHBoxLayout;
 
+    toolbar->addWidget(new QLabel("Filtro:"));
     searchInput = new QLineEdit;
     searchInput->setPlaceholderText("Buscar projetos...");
     searchInput->setMaximumWidth(250);
-    toolbar->addWidget(new QLabel("Filtro:"));
+    connect(searchInput, &QLineEdit::textChanged, this, &ProjetosWidget::onFilterChanged);
     toolbar->addWidget(searchInput);
 
+    toolbar->addWidget(new QLabel("Status:"));
     statusFilter = new QComboBox;
     statusFilter->addItems({"Todos", "Pendente", "Aprovado", "Em Andamento", "Concluído", "Reprovado"});
     statusFilter->setMaximumWidth(130);
-    toolbar->addWidget(new QLabel("Status:"));
     toolbar->addWidget(statusFilter);
 
     toolbar->addStretch();
@@ -113,8 +115,37 @@ void ProjetosWidget::populateTable(const QJsonArray &projetos)
 void ProjetosWidget::onDataReceived(const QJsonDocument &doc)
 {
     if (doc.isArray()) {
-        populateTable(doc.array());
+        allProjetos = doc.array();
+        applyFilter();
     }
+}
+
+void ProjetosWidget::onFilterChanged()
+{
+    applyFilter();
+}
+
+void ProjetosWidget::applyFilter()
+{
+    QString searchText = searchInput->text().toLower();
+    QString statusText = statusFilter->currentText().toLower();
+    if (statusText == "todos") statusText = "";
+
+    QJsonArray filtered;
+    for (const auto &item : allProjetos) {
+        QJsonObject p = item.toObject();
+        QJsonObject cliente = p["cliente"].toObject();
+
+        bool matchStatus = statusText.isEmpty() || p["status"].toString().toLower() == statusText;
+        bool matchSearch = searchText.isEmpty()
+            || p["titulo"].toString().toLower().contains(searchText)
+            || cliente["razao_social"].toString().toLower().contains(searchText);
+
+        if (matchStatus && matchSearch)
+            filtered.append(p);
+    }
+
+    populateTable(filtered);
 }
 
 void ProjetosWidget::onNovoProjeto()

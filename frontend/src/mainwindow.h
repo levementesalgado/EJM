@@ -7,6 +7,7 @@
 #include <QLabel>
 #include <QVBoxLayout>
 #include <QJsonObject>
+#include <QVector>
 #include "api_client.h"
 
 class DashboardWidget;
@@ -34,6 +35,7 @@ private slots:
 private:
     void setupUI();
     void setupSidebar();
+    void selectButton(int index);
 
     QStackedWidget *stackedWidget;
     ApiClient *apiClient;
@@ -43,6 +45,9 @@ private:
     ClientesWidget *clientesWidget;
     ColaboradoresWidget *colaboradoresWidget;
     ProspeccaoWidget *prospeccaoWidget;
+
+    QVector<QPushButton*> sidebarButtons;
+    int selectedButtonIndex;
 };
 
 #endif // MAINWINDOW_H

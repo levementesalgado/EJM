@@ -21,6 +21,7 @@ using namespace QtCharts;
 DashboardWidget::DashboardWidget(ApiClient *client, QWidget *parent)
     : QWidget(parent)
     , apiClient(client)
+    , chartsPopulated(false)
 {
     setupUI();
     connect(apiClient, &ApiClient::dashboardReceived, this, &DashboardWidget::onDataReceived);
@@ -138,6 +139,13 @@ void DashboardWidget::onDataReceived(const QJsonObject &data)
     clientesLabel->setText(QString::number(clientes["total"].toInt()));
     colaboradoresLabel->setText(QString::number(data["colaboradores"].toObject()["total"].toInt()));
 
+    // Clear old chart data
+    projetosChart->removeAllSeries();
+    for (auto axis : projetosChart->axes()) {
+        projetosChart->removeAxis(axis);
+        delete axis;
+    }
+
     // Bar chart: projetos by status
     QBarSeries *barSeries = new QBarSeries;
     QBarSet *pendSet = new QBarSet("Pendente");
@@ -164,8 +172,6 @@ void DashboardWidget::onDataReceived(const QJsonObject &data)
     barSeries->append(concSet);
     barSeries->append(repSet);
 
-    if (projetosChart->series().size() > 0)
-        projetosChart->removeAllSeries();
     projetosChart->addSeries(barSeries);
 
     QStringList categories;
@@ -180,6 +186,9 @@ void DashboardWidget::onDataReceived(const QJsonObject &data)
     axisY->setLabelFormat("%d");
     projetosChart->addAxis(axisY, Qt::AlignLeft);
     barSeries->attachAxis(axisY);
+
+    // Clear old pie chart
+    financeiroChart->removeAllSeries();
 
     // Pie chart: financeiro
     QJsonObject financeiro = data["financeiro"].toObject();
@@ -198,8 +207,6 @@ void DashboardWidget::onDataReceived(const QJsonObject &data)
     for (QPieSlice *s : slices)
         s->setLabelVisible(true);
 
-    if (financeiroChart->series().size() > 0)
-        financeiroChart->removeAllSeries();
     financeiroChart->addSeries(pieSeries);
 
     // Table: projetos recentes

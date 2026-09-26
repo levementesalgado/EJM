@@ -31,6 +31,7 @@ private:
     QTableWidget *projetosTable;
     QChart *projetosChart;
     QChart *financeiroChart;
+    bool chartsPopulated;
     QLabel *totalProjetosLabel;
     QLabel *pendentesLabel;
     QLabel *emAndamentoLabel;

@@ -14,153 +14,15 @@
 #include <QFrame>
 #include <QApplication>
 
-static const char *WIN2K_STYLE = R"(
-    QMainWindow, QDialog {
-        background: #ECE9D8;
-    }
-    QWidget {
-        font-family: Tahoma, Arial, sans-serif;
-        font-size: 11px;
-        color: #000000;
-    }
-    QMenuBar {
-        background: #ECE9D8;
-        border-bottom: 1px solid #ACA899;
-        padding: 1px;
-    }
-    QMenuBar::item {
-        padding: 3px 8px;
-        background: transparent;
-    }
-    QMenuBar::item:selected {
-        background: #316AC5;
-        color: white;
-    }
-    QMenu {
-        background: #ECE9D8;
-        border: 1px solid #ACA899;
-    }
-    QMenu::item:selected {
-        background: #316AC5;
-        color: white;
-    }
-    QStatusBar {
-        background: #ECE9D8;
-        border-top: 1px solid #ACA899;
-        font-size: 11px;
-        color: #000;
-    }
-    QPushButton {
-        background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #fff, stop:1 #ECE9D8);
-        border: 1px solid #ACA899;
-        border-radius: 3px;
-        padding: 3px 10px;
-        font-size: 11px;
-        min-height: 20px;
-        color: #000;
-    }
-    QPushButton:hover {
-        background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #fff, stop:1 #D6D2C2);
-        border: 1px solid #316AC5;
-    }
-    QPushButton:pressed {
-        background: #D6D2C2;
-        border: 1px inset #ACA899;
-    }
-    QPushButton:disabled {
-        color: #ACA899;
-        background: #ECE9D8;
-        border: 1px solid #D2CDB8;
-    }
-    QLineEdit {
-        background: white;
-        border: 1px solid #7F9DB9;
-        padding: 3px 4px;
-        font-size: 11px;
-        border-radius: 0px;
-    }
-    QLineEdit:focus {
-        border: 1px solid #316AC5;
-    }
-    QTableWidget {
-        background: white;
-        gridline-color: #D2CDB8;
-        border: 1px solid #ACA899;
-        font-size: 11px;
-        selection-background-color: #316AC5;
-        selection-color: white;
-    }
-    QTableWidget::item {
-        padding: 2px 4px;
-    }
-    QTableWidget::item:alternate {
-        background: #F1EFE2;
-    }
-    QHeaderView::section {
-        background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #fff, stop:1 #ECE9D8);
-        border: 1px solid #ACA899;
-        padding: 4px 6px;
-        font-weight: bold;
-        font-size: 11px;
-        color: #000;
-    }
-    QHeaderView::section:pressed {
-        background: #D6D2C2;
-    }
-    QComboBox {
-        background: white;
-        border: 1px solid #7F9DB9;
-        padding: 2px 4px;
-        font-size: 11px;
-    }
-    QComboBox::drop-down {
-        border: 1px solid #ACA899;
-        width: 16px;
-    }
-    QGroupBox {
-        font-weight: bold;
-        border: 1px solid #ACA899;
-        margin-top: 8px;
-        padding: 8px 4px 4px 4px;
-        background: white;
-    }
-    QGroupBox::title {
-        subcontrol-origin: margin;
-        left: 10px;
-        padding: 0 3px;
-        color: #000;
-    }
-    QScrollArea {
-        border: none;
-        background: white;
-    }
-    QScrollBar:vertical {
-        background: #ECE9D8;
-        width: 17px;
-        border: 1px solid #ACA899;
-    }
-    QScrollBar::handle:vertical {
-        background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #fff, stop:1 #ECE9D8);
-        border: 1px solid #ACA899;
-        min-height: 20px;
-        border-radius: 2px;
-    }
-    QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
-        background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #fff, stop:1 #ECE9D8);
-        border: 1px solid #ACA899;
-        height: 17px;
-    }
-    QFrame[frameShape="4"] {
-        color: #ACA899;
-    }
-)";
+static const char *BTN_NORMAL = "QPushButton { text-align: left; padding: 5px 8px; font-size: 11px; border: none; background: transparent; } QPushButton:hover { background: #D6DFF7; border: 1px solid #C1D2EE; }";
+static const char *BTN_SELECTED = "QPushButton { text-align: left; padding: 5px 8px; font-size: 11px; border: none; background: #316AC5; color: white; }";
 
 MainWindow::MainWindow(const QString &token, const QJsonObject &user, QWidget *parent)
     : QMainWindow(parent)
     , apiClient(new ApiClient(this))
+    , selectedButtonIndex(-1)
 {
     apiClient->setAuthToken(token);
-    qApp->setStyleSheet(WIN2K_STYLE);
 
     setupUI();
     setupSidebar();
@@ -173,6 +35,15 @@ MainWindow::MainWindow(const QString &token, const QJsonObject &user, QWidget *p
 }
 
 MainWindow::~MainWindow() {}
+
+void MainWindow::selectButton(int index)
+{
+    if (selectedButtonIndex >= 0 && selectedButtonIndex < sidebarButtons.size())
+        sidebarButtons[selectedButtonIndex]->setStyleSheet(BTN_NORMAL);
+    selectedButtonIndex = index;
+    if (index >= 0 && index < sidebarButtons.size())
+        sidebarButtons[index]->setStyleSheet(BTN_SELECTED);
+}
 
 void MainWindow::setupUI()
 {
@@ -205,8 +76,9 @@ void MainWindow::setupSidebar()
 
     auto createSidebarButton = [this](const QString &text, void (MainWindow::*slot)()) -> QPushButton* {
         QPushButton *btn = new QPushButton(text);
-        btn->setStyleSheet("QPushButton { text-align: left; padding: 5px 8px; font-size: 11px; border: none; background: transparent; } QPushButton:hover { background: #D6DFF7; border: 1px solid #C1D2EE; }");
+        btn->setStyleSheet(BTN_NORMAL);
         connect(btn, &QPushButton::clicked, this, slot);
+        sidebarButtons.append(btn);
         return btn;
     };
 
@@ -239,11 +111,11 @@ void MainWindow::setupSidebar()
     showDashboard();
 }
 
-void MainWindow::showDashboard() { stackedWidget->setCurrentIndex(0); dashboardWidget->refresh(); }
-void MainWindow::showProjetos() { stackedWidget->setCurrentIndex(1); projetosWidget->refresh(); }
-void MainWindow::showClientes() { stackedWidget->setCurrentIndex(2); clientesWidget->refresh(); }
-void MainWindow::showColaboradores() { stackedWidget->setCurrentIndex(3); colaboradoresWidget->refresh(); }
-void MainWindow::showProspeccao() { stackedWidget->setCurrentIndex(4); prospeccaoWidget->refresh(); }
+void MainWindow::showDashboard() { selectButton(0); stackedWidget->setCurrentIndex(0); dashboardWidget->refresh(); }
+void MainWindow::showProjetos() { selectButton(1); stackedWidget->setCurrentIndex(1); projetosWidget->refresh(); }
+void MainWindow::showClientes() { selectButton(2); stackedWidget->setCurrentIndex(2); clientesWidget->refresh(); }
+void MainWindow::showColaboradores() { selectButton(3); stackedWidget->setCurrentIndex(3); colaboradoresWidget->refresh(); }
+void MainWindow::showProspeccao() { selectButton(4); stackedWidget->setCurrentIndex(4); prospeccaoWidget->refresh(); }
 
 void MainWindow::logout()
 {

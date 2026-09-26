@@ -8,6 +8,7 @@
 #include <QComboBox>
 #include <QLabel>
 #include <QJsonDocument>
+#include <QJsonArray>
 #include "api_client.h"
 
 class ProjetosWidget : public QWidget
@@ -27,10 +28,12 @@ private slots:
     void onIniciar();
     void onConcluir();
     void onDataReceived(const QJsonDocument &data);
+    void onFilterChanged();
 
 private:
     void setupUI();
     void populateTable(const QJsonArray &projetos);
+    void applyFilter();
 
     ApiClient *apiClient;
     QTableWidget *table;
@@ -40,6 +43,7 @@ private:
     QPushButton *reprovarBtn;
     QPushButton *iniciarBtn;
     QPushButton *concluirBtn;
+    QJsonArray allProjetos;
 };
 
 #endif // PROJETOSWIDGET_H
