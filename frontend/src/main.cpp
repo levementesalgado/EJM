@@ -42,9 +42,6 @@ int main(int argc, char *argv[])
             min-width: 75px;
             min-height: 23px;
         }
-        QDialog {
-            background: #ECE9D8;
-        }
     )");
 
     LoginWindow loginWindow;

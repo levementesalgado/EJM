@@ -53,10 +53,6 @@ module Api
       end
 
       def aprovar
-        unless @projeto.pode_aprovar?
-          return render json: { error: 'Só é possível aprovar projetos pendentes' }, status: :unprocessable_entity
-        end
-
         if @projeto.update(status: 'aprovado')
           render json: projeto_json(@projeto)
         else
@@ -65,10 +61,6 @@ module Api
       end
 
       def reprovar
-        unless @projeto.pode_aprovar?
-          return render json: { error: 'Só é possível reprovar projetos pendentes' }, status: :unprocessable_entity
-        end
-
         if @projeto.update(status: 'reprovado', motivo_reprovacao: params[:motivo])
           render json: projeto_json(@projeto)
         else
@@ -77,10 +69,6 @@ module Api
       end
 
       def iniciar
-        unless @projeto.pode_iniciar?
-          return render json: { error: 'Só é possível iniciar projetos aprovados' }, status: :unprocessable_entity
-        end
-
         if @projeto.update(status: 'em_andamento', data_inicio: Date.current)
           render json: projeto_json(@projeto)
         else
@@ -89,10 +77,6 @@ module Api
       end
 
       def concluir
-        unless @projeto.pode_concluir?
-          return render json: { error: 'Só é possível concluir projetos em andamento' }, status: :unprocessable_entity
-        end
-
         if @projeto.update(status: 'concluido', data_fim: Date.current)
           render json: projeto_json(@projeto)
         else
