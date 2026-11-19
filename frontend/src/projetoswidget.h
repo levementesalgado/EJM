@@ -7,8 +7,9 @@
 #include <QLineEdit>
 #include <QComboBox>
 #include <QLabel>
-#include <QJsonDocument>
 #include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include "api_client.h"
 
 class ProjetosWidget : public QWidget
@@ -17,6 +18,8 @@ class ProjetosWidget : public QWidget
 
 public:
     explicit ProjetosWidget(ApiClient *client, QWidget *parent = nullptr);
+
+    void definirPermissaoGerenciar(bool permitido);
 
 public slots:
     void refresh();
@@ -28,12 +31,18 @@ private slots:
     void onIniciar();
     void onConcluir();
     void onDataReceived(const QJsonDocument &data);
+    void onClientesReceived(const QJsonDocument &data);
+    void onProjetoCreated(const QJsonObject &data);
+    void onRegistroAtualizado(const QString &recurso);
     void onFilterChanged();
+    void onItemChanged(QTableWidgetItem *item);
 
 private:
     void setupUI();
     void populateTable(const QJsonArray &projetos);
     void applyFilter();
+    void abrirDialogoNovoProjeto();
+    int idSelecionado() const;
 
     ApiClient *apiClient;
     QTableWidget *table;
@@ -44,6 +53,8 @@ private:
     QPushButton *iniciarBtn;
     QPushButton *concluirBtn;
     QJsonArray allProjetos;
+    QJsonArray allClientes;
+    bool carregando;
 };
 
 #endif // PROJETOSWIDGET_H

@@ -1,24 +1,61 @@
 #!/bin/bash
-set -e
+# Launcher do AppImage do EJM.
+#
+# O AppImage é montado em squashfs (somente leitura), então o backend é copiado
+# para um diretório gravável em ~/.local/share/ejm antes de rodar. Só as
+# dependências necessárias são checadas; qualquer falha gera mensagem clara em
+# vez de um erro silencioso do Rails.
+set -u
 
 APPDIR="$(dirname "$(readlink -f "$0")")"
-BACKEND_DIR="$APPDIR/app"
-FRONTEND_BIN="$APPDIR/ejm-frontend"
-DATA_DIR="$HOME/.local/share/ejm"
+DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/ejm"
+BACKEND_SRC="$APPDIR/app"
+BACKEND_DIR="$DATA_DIR/backend"
 DB_FILE="$DATA_DIR/ejm.sqlite3"
+LOG_FILE="$DATA_DIR/backend.log"
+FRONTEND_BIN="$APPDIR/ejm-frontend"
+PORT="${EJM_PORT:-3000}"
+
+erro() {
+  echo "ERRO: $*" >&2
+  exit 1
+}
 
 mkdir -p "$DATA_DIR"
 
-# Usar Ruby do sistema
-if ! command -v ruby &> /dev/null; then
-    echo "ERRO: Ruby não encontrado. Instale ruby."
-    exit 1
+# --- Pré-requisitos ---------------------------------------------------------
+command -v ruby >/dev/null 2>&1 || erro "Ruby não encontrado. Instale o Ruby e tente novamente."
+RUBY_ABI="$(ruby -rrbconfig -e 'print RbConfig::CONFIG["ruby_version"]')"
+
+[ -d "$BACKEND_SRC" ] || erro "backend não encontrado em $BACKEND_SRC."
+
+# Cópia versionada do backend: refazer só quando o AppImage mudar.
+VERSAO="$(cat "$APPDIR/VERSION" 2>/dev/null || md5sum "$BACKEND_SRC/Gemfile.lock" 2>/dev/null | cut -d' ' -f1)"
+VERSAO="${VERSAO:-desconhecida}"
+
+if [ "$(cat "$BACKEND_DIR/.ejm-versao" 2>/dev/null)" != "$VERSAO" ]; then
+  echo "Preparando backend em $BACKEND_DIR ..."
+  rm -rf "$BACKEND_DIR"
+  mkdir -p "$BACKEND_DIR"
+  # Copiar o conteúdo (e não o diretório) funciona tanto se $BACKEND_SRC for
+  # um diretório real quanto um symlink — `cp -a` copiaria o symlink.
+  cp -a "$BACKEND_SRC/." "$BACKEND_DIR/" || erro "falha ao copiar o backend para $BACKEND_DIR."
+
+  # vendor/bundle não vai no AppImage se as gems estiverem no cache local:
+  # nesse caso instala na primeira execução.
+  mkdir -p "$BACKEND_DIR/log" "$BACKEND_DIR/tmp"
+
+  if [ ! -d "$BACKEND_DIR/vendor/bundle/ruby/$RUBY_ABI" ]; then
+    echo "Instalando dependências Ruby (primeira execução, requer rede)..."
+    ( cd "$BACKEND_DIR" && bundle config set --local path vendor/bundle && bundle install ) \
+      || erro "falha ao instalar as gems. Instale manualmente com 'bundle install' em $BACKEND_DIR."
+  fi
+
+  printf '%s' "$VERSAO" > "$BACKEND_DIR/.ejm-versao"
 fi
 
-export RAILS_ENV=production
-
-# Configurar database SQLite
-cat > "$BACKEND_DIR/config/database.yml" << DBEOF
+# --- Banco de dados ---------------------------------------------------------
+cat > "$BACKEND_DIR/config/database.yml" <<DBEOF
 default: &default
   adapter: sqlite3
   pool: 5
@@ -29,37 +66,94 @@ production:
   database: $DB_FILE
 DBEOF
 
-# Instalar gems se necessário
-if [ ! -d "$BACKEND_DIR/vendor/bundle/ruby" ]; then
-    cd "$BACKEND_DIR"
-    bundle install --deployment --without development test 2>/dev/null || bundle install
-fi
+DB_NOVO=0
+[ -f "$DB_FILE" ] || DB_NOVO=1
 
-# Criar banco se não existir
-if [ ! -f "$DB_FILE" ]; then
-    cd "$BACKEND_DIR"
-    bundle exec rake db:create db:migrate db:seed 2>/dev/null || true
-fi
+export RAILS_ENV=production
 
-# Iniciar backend
-cd "$BACKEND_DIR"
-bundle exec puma -b tcp://127.0.0.1:3000 -d --pid /tmp/ejm-puma.pid 2>/dev/null || true
-
-sleep 2
-
-# Iniciar frontend
-if [ -x "$FRONTEND_BIN" ]; then
-    "$FRONTEND_BIN" &
-    FRONTEND_PID=$!
-else
-    echo "ERRO: Front não encontrado"
-    exit 1
-fi
-
-cleanup() {
-    [ -f /tmp/ejm-puma.pid ] && kill $(cat /tmp/ejm-puma.pid) 2>/dev/null && rm -f /tmp/ejm-puma.pid
-    [ -n "$FRONTEND_PID" ] && kill $FRONTEND_PID 2>/dev/null
+# Segredos locais persistentes: permitem rodar em produção sem `master.key`
+# (que não é versionado) e mantêm tokens/verificadores válidos entre execuções.
+segredo_local() {
+  local arquivo="$1"
+  if [ ! -s "$arquivo" ]; then
+    ruby -rsecurerandom -e 'print SecureRandom.hex(64)' > "$arquivo"
+    chmod 600 "$arquivo"
+  fi
+  cat "$arquivo"
 }
 
+export EJM_JWT_SECRET="${EJM_JWT_SECRET:-$(segredo_local "$DATA_DIR/jwt.secret")}"
+export SECRET_KEY_BASE="${SECRET_KEY_BASE:-$(segredo_local "$DATA_DIR/rails.secret")}"
+
+( cd "$BACKEND_DIR" && bundle exec rake db:create db:migrate ) >>"$LOG_FILE" 2>&1 \
+  || erro "falha ao preparar o banco. Veja $LOG_FILE."
+
+if [ "$DB_NOVO" = "1" ]; then
+  ( cd "$BACKEND_DIR" && bundle exec rake db:seed ) >>"$LOG_FILE" 2>&1 \
+    || echo "AVISO: banco criado, mas os dados de exemplo falharam. Veja $LOG_FILE." >&2
+fi
+
+# --- Backend ----------------------------------------------------------------
+rm -f "$DATA_DIR/puma.pid"
+( cd "$BACKEND_DIR" && bundle exec puma -b "tcp://127.0.0.1:$PORT" -e production \
+    --pidfile "$DATA_DIR/puma.pid" >>"$LOG_FILE" 2>&1 ) &
+PUMA_SUBSHELL_PID=$!
+
+# `bundle exec` roda o puma em um processo próprio: o PID do subshell não é o
+# do servidor. O puma grava o PID real no pidfile, que é o que usamos para
+# checar liveness e encerrar.
+pid_puma() {
+  cat "$DATA_DIR/puma.pid" 2>/dev/null
+}
+
+esperar_backend() {
+  local tentativa pid
+  for tentativa in $(seq 1 60); do
+    pid="$(pid_puma)"
+    # puma pode ter morrido (porta ocupada, erro de boot...)
+    if [ -n "$pid" ]; then
+      kill -0 "$pid" 2>/dev/null || return 1
+    else
+      kill -0 "$PUMA_SUBSHELL_PID" 2>/dev/null || return 1
+    fi
+    ruby -rnet/http -e "
+      begin
+        resposta = Net::HTTP.get_response(URI('http://127.0.0.1:$PORT/up'))
+        exit(resposta.is_a?(Net::HTTPSuccess) ? 0 : 1)
+      rescue StandardError
+        exit 1
+      end" >/dev/null 2>&1 && return 0
+    sleep 1
+  done
+  return 1
+}
+
+if ! esperar_backend; then
+  echo "ERRO: o backend não respondeu em 60s. Últimas linhas de $LOG_FILE:" >&2
+  tail -n 20 "$LOG_FILE" >&2
+  kill "$(pid_puma)" 2>/dev/null
+  exit 1
+fi
+
+# --- Frontend ---------------------------------------------------------------
+export EJM_API_URL="http://127.0.0.1:$PORT/api/v1"
+
+if [ ! -x "$FRONTEND_BIN" ]; then
+  echo "ERRO: frontend não encontrado em $FRONTEND_BIN." >&2
+  kill "$(pid_puma)" 2>/dev/null
+  exit 1
+fi
+
+"$FRONTEND_BIN" &
+FRONTEND_PID=$!
+
+cleanup() {
+  kill "$FRONTEND_PID" 2>/dev/null
+  kill "$(pid_puma)" 2>/dev/null
+  kill "$PUMA_SUBSHELL_PID" 2>/dev/null
+  wait "$FRONTEND_PID" 2>/dev/null
+  rm -f "$DATA_DIR/puma.pid"
+}
 trap cleanup EXIT INT TERM
-wait $FRONTEND_PID 2>/dev/null || true
+
+wait "$FRONTEND_PID"

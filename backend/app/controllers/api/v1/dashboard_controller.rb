@@ -14,13 +14,13 @@ module Api
             em_andamento: projetos.por_status('em_andamento').count,
             concluidos: projetos.por_status('concluido').count,
             reprovados: projetos.por_status('reprovado').count,
-            valor_total: projetos.where(status: %w[aprovado em_andamento concluido]).sum(:valor),
+            valor_total: projetos.where(status: %w[aprovado em_andamento concluido]).sum(:valor).to_f,
             recentes: projetos.recentes.limit(5).map { |p|
               {
                 id: p.id,
                 titulo: p.titulo,
                 status: p.status,
-                valor: p.valor,
+                valor: p.valor&.to_f,
                 cliente: p.cliente&.razao_social
               }
             }
@@ -36,9 +36,9 @@ module Api
             lotados: colaboradores.where('horas_aacc >= 480').count
           },
           financeiro: {
-            entradas: Financeiro.entradas.sum(:valor),
-            saidas: Financeiro.saidas.sum(:valor),
-            saldo: Financeiro.entradas.sum(:valor) - Financeiro.saidas.sum(:valor)
+            entradas: Financeiro.entradas.sum(:valor).to_f,
+            saidas: Financeiro.saidas.sum(:valor).to_f,
+            saldo: (Financeiro.entradas.sum(:valor) - Financeiro.saidas.sum(:valor)).to_f
           },
           prospeccoes: {
             total: Prospeccao.count,

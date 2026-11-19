@@ -1,8 +1,17 @@
 # Omakase Ruby styling for Rails
 inherit_gem: { rubocop-rails-omakase: rubocop.yml }
 
-# Overwrite or add rules to create your own house style
-#
-# # Use `[a, [b, c]]` not `[ a, [ b, c ] ]`
-# Layout/SpaceInsideArrayLiteralBrackets:
-#   Enabled: false
+# Estilo da casa: o código de app/ usa aspas simples e os arquivos gerados
+# pelo Rails usam aspas duplas. Não vale reformatar tudo só por isso.
+Style/StringLiterals:
+  Enabled: false
+
+Style/StringLiteralsInInterpolation:
+  Enabled: false
+
+# O projeto usa [a, b] e permite vírgula final em listas longas
+Layout/SpaceInsideArrayLiteralBrackets:
+  Enabled: false
+
+Style/TrailingCommaInArrayLiteral:
+  Enabled: false

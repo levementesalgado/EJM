@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+
+jobs:
+  ruby:
+    name: Rails (brakeman, rubocop, smoke)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      BUNDLE_GEMFILE: ${{ github.workspace }}/backend/Gemfile
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+          bundler: backend/Gemfile.lock
+          bundler-cache: true
+
+      - name: Brakeman
+        run: bin/brakeman --no-pager
+
+      - name: RuboCop
+        run: bin/rubocop -f github
+
+      - name: Preparar banco e seed
+        run: bin/rails db:prepare db:seed
+
+      - name: Smoke test da API
+        run: |
+          bin/rails server -p 3000 -d
+          for _ in $(seq 1 30); do
+            curl -sf http://127.0.0.1:3000/up >/dev/null && break
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:3000/up >/dev/null
+
+  rust:
+    name: Rust (fmt, test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust-service
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar protoc
+        run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Formatação
+        run: cargo fmt --check
+
+      - name: Testes
+        run: cargo test
+
+  frontend:
+    name: Qt (build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dependências do Qt 5
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake qtbase5-dev libqt5charts5-dev
+
+      - name: Compilar
+        run: |
+          cmake -S frontend -B frontend/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build frontend/build -j"$(nproc)"

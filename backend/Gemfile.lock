@@ -147,10 +147,6 @@ GEM
     parser (3.3.12.0)
       ast (~> 2.4.1)
       racc
-    pg (1.6.3)
-    pg (1.6.3-arm64-darwin)
-    pg (1.6.3-x86_64-darwin)
-    pg (1.6.3-x86_64-linux)
     pp (0.6.4)
       prettyprint
     prettyprint (0.2.0)
@@ -272,12 +268,14 @@ DEPENDENCIES
   brakeman
   debug
   jwt (~> 2.7)
-  pg (~> 1.1)
   puma (>= 5.0)
   rails (~> 7.2.4)
   rubocop-rails-omakase
   sqlite3 (~> 1.6)
   tzinfo-data
+
+RUBY VERSION
+   ruby 3.4.13p195
 
 BUNDLED WITH
    2.6.9

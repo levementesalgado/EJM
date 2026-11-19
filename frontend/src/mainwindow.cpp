@@ -6,6 +6,7 @@
 #include "prospeccaowidget.h"
 #include <QMenuBar>
 #include <QStatusBar>
+#include <QMessageBox>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QPushButton>
@@ -26,12 +27,40 @@ MainWindow::MainWindow(const QString &token, const QJsonObject &user, QWidget *p
 
     setupUI();
     setupSidebar();
+    aplicarPermissoes(user);
     setWindowTitle("EJM - Sistema de Gestão Empresarial");
     resize(1100, 750);
 
-    statusBar()->showMessage("Pronto");
+    statusBar()->showMessage(QString("Pronto — %1 (%2)").arg(user["nome"].toString(), user["cargo"].toString()));
     menuBar()->addMenu("&Arquivo")->addAction("Sair", this, &MainWindow::logout);
     menuBar()->addMenu("&Ajuda")->addAction("Sobre", this, [](){});
+
+    connect(apiClient, &ApiClient::errorOccurred, this, [this](const QString &erro) {
+        QMessageBox::warning(this, "Erro", erro);
+    });
+
+    connect(apiClient, &ApiClient::authExpired, this, [this]() {
+        QMessageBox::critical(this, "Sessão expirada",
+                              "Sua sessão expirou ou o token é inválido. Faça login novamente.");
+        close();
+    });
+
+    // Carrega clientes desde o início para o formulário de novo projeto.
+    apiClient->getClientes();
+}
+
+void MainWindow::aplicarPermissoes(const QJsonObject &user)
+{
+    const QString cargo = user["cargo"].toString();
+    const QStringList gerenciamProjetos = {
+        "Presidente", "Vice-Presidente", "Diretor-Comercial", "Diretor-Tecnico"
+    };
+    const QStringList cadastramPessoas = {
+        "Presidente", "Vice-Presidente", "Diretor-Academico", "Diretor-Administrativo"
+    };
+
+    projetosWidget->definirPermissaoGerenciar(gerenciamProjetos.contains(cargo));
+    colaboradoresWidget->definirPermissaoCadastrar(cadastramPessoas.contains(cargo));
 }
 
 MainWindow::~MainWindow() {}

@@ -2,18 +2,10 @@ module Api
   module V1
     class ClientesController < ApplicationController
       before_action :set_cliente, only: [:show, :update, :destroy]
+      before_action :require_admin!, only: [:destroy]
 
       def index
-        @clientes = Cliente.all
-
-        if params[:search].present?
-          search = "%#{params[:search]}%"
-          @clientes = @clientes.where(
-            'razao_social ILIKE ? OR cnpj ILIKE ? OR email ILIKE ?',
-            search, search, search
-          )
-        end
-
+        @clientes = Cliente.busca_textual(params[:search], 'razao_social', 'cnpj', 'email')
         @clientes = @clientes.order(:razao_social)
 
         render json: @clientes.map { |c| cliente_json(c) }
@@ -76,7 +68,7 @@ module Api
       def cliente_detalhes_json(cliente)
         cliente_json(cliente).merge(
           projetos: cliente.projetos.order(created_at: :desc).map { |p|
-            { id: p.id, titulo: p.titulo, status: p.status, valor: p.valor }
+            { id: p.id, titulo: p.titulo, status: p.status, valor: p.valor&.to_f }
           }
         )
       end

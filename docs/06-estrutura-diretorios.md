@@ -17,6 +17,8 @@ EJM/
 │   │   │       ├── area_atuacoes_controller.rb
 │   │   │       └── prospeccoes_controller.rb
 │   │   ├── models/
+│   │   │   ├── concerns/
+│   │   │   │   └── busca_textual.rb # Busca LIKE/LOWER portátil (SQLite/PG)
 │   │   │   ├── projeto.rb        # Status flow, scopes, associations
 │   │   │   ├── diretoria.rb      # Manual bcrypt (senha=, authenticate)
 │   │   │   ├── colaborador.rb
@@ -30,7 +32,7 @@ EJM/
 │   │   └── initializers/
 │   │       └── inflections.rb     # PT-BR custom inflections
 │   ├── db/
-│   │   ├── migrate/               # 11 migrações
+│   │   ├── migrate/               # 12 migrações
 │   │   ├── seeds.rb               # 5 diretores, 10 colaboradores, etc
 │   │   ├── development.sqlite3
 │   │   └── schema.rb
@@ -58,6 +60,9 @@ EJM/
 │   │   └── formatutils.h       # snake_case → Title Case
 │   ├── CMakeLists.txt          # Qt5::Widgets Charts Network
 │   └── build/                  # cmake build dir
+│
+├── scripts/
+│   └── build-appimage.sh       # Monta AppDir e gera AppImage
 │
 ├── docs/                       # Documentação UML
 │   ├── 01-ER-diagram.md
@@ -89,11 +94,15 @@ EJM/
 | `backend/` | Rails 7.2 API + SQLite | CRUD, auth JWT, RBAC, fluxos |
 | `rust-service/` | Rust + gRPC | ML, cálculos pesados (futuro) |
 | `frontend/` | Qt 5 C++ + Fusion | Desktop UI, gráficos Qt Charts |
-| `docs/` | Markdown + Mermaid | Documentação UML |
+| `docs/` | Markdown + Mermaid | Documentação UML e ambiente |
+| `scripts/` | Bash + CMake | Empacotamento do AppImage |
 | `EJM-AppImage/` | AppImage tools | Deploy portável ~50MB |
 
 ## Notas
-- `EJM-AppImage/` é gitignored (contém vendor/bundle com milhares de arquivos)
-- Apenas `EJM-AppImage/ejm` (launcher) é rastreado via git
+- `AppDir/app/` e `AppDir/ejm-frontend` são gerados por `scripts/build-appimage.sh`
+  e não são versionados (o backend carrega `vendor/bundle` com ~150MB).
+- Apenas o launcher (`AppDir/ejm`), ícone, `.desktop` e `VERSION` são
+  versionados.
+- `AppDir/AppRun` é um symlink para `ejm`.
 - SQLite é portável (dev + AppImage), sem necessidade de PostgreSQL
 - Backend é copiado para `~/.local/share/ejm/backend/` no primeiro run do AppImage

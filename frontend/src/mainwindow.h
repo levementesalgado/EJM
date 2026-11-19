@@ -36,6 +36,7 @@ private:
     void setupUI();
     void setupSidebar();
     void selectButton(int index);
+    void aplicarPermissoes(const QJsonObject &user);
 
     QStackedWidget *stackedWidget;
     ApiClient *apiClient;

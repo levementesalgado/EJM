@@ -1,16 +1,18 @@
 [package]
 name = "ejm-rust-service"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
+description = "Serviço gRPC do EJM: prospecção (tags/palavras-chave) e agregações para gráficos"
+license = "MIT"
 
 [dependencies]
-tokio = { version = "1.0", features = ["full"] }
+# Servidor gRPC
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal"] }
 tonic = "0.8"
 prost = "0.11"
-serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
-reqwest = { version = "0.11", features = ["json"] }
-sqlx = { version = "0.7", features = ["runtime-tokio-rustls", "postgres"] }
+# Log
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
 [build-dependencies]
 tonic-build = "0.8"

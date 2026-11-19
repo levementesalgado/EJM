@@ -8,7 +8,7 @@ sequenceDiagram
     participant D as Diretor
     participant QT as Qt Desktop
     participant R as Rails API
-    participant DB as PostgreSQL
+    participant DB as SQLite
 
     C->>D: Solicita projeto
     D->>QT: Acessa módulo de projetos
@@ -46,7 +46,7 @@ sequenceDiagram
     participant QT as Qt Desktop
     participant R as Rails API
     participant RS as Rust (ML)
-    participant DB as PostgreSQL
+    participant DB as SQLite
 
     D->>QT: Acessa prospecção
     QT->>R: GET /prospeccao/clientes
@@ -73,7 +73,7 @@ sequenceDiagram
     participant D as Diretor
     participant QT as Qt Desktop
     participant R as Rails API
-    participant DB as PostgreSQL
+    participant DB as SQLite
 
     D->>QT: Acessa módulo colaboradores
     QT->>R: GET /colaboradores
@@ -101,7 +101,7 @@ sequenceDiagram
     participant QT as Qt Desktop
     participant R as Rails API
     participant RS as Rust (Cálculos)
-    participant DB as PostgreSQL
+    participant DB as SQLite
 
     D->>QT: Acessa financeiro
     QT->>R: GET /financeiro

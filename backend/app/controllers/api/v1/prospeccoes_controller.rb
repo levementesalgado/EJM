@@ -2,19 +2,17 @@ module Api
   module V1
     class ProspeccoesController < ApplicationController
       before_action :set_prospeccao, only: [:show, :update, :analisar, :converter, :perder]
+      before_action :require_gerenciar_projetos!, only: [:create, :update, :analisar, :converter, :perder]
 
       def index
-        @prospeccoes = Prospeccao.includes(:cliente).order(created_at: :desc)
+        prospeccoes = Prospeccao.includes(:cliente).order(created_at: :desc)
+        prospeccoes = prospeccoes.where(status: params[:status]) if params[:status].present?
 
-        if params[:status].present?
-          @prospeccoes = @prospeccoes.where(status: params[:status])
-        end
-
-        render json: @prospeccoes.map { |p| prospeccao_json(p) }
+        render json: prospeccoes.map { |p| prospeccao_json(p) }
       end
 
       def show
-        render json: prospeccao_detalhes_json(@prospeccao)
+        render json: prospeccao_json(@prospeccao)
       end
 
       def create
@@ -42,7 +40,7 @@ module Api
         @prospeccao.update!(status: 'analisando')
 
         render json: {
-          message: 'Análise iniciada. O Rust service processará os dados.',
+          message: 'Análise iniciada. O serviço Rust processará os dados.',
           prospeccao: prospeccao_json(@prospeccao)
         }
       end
@@ -64,7 +62,7 @@ module Api
       end
 
       def prospeccao_params
-        params.require(:prospeccao).permit(:cliente_id, :tags, :noticias, :periodo_contrato, :status, :observacoes_ml)
+        params.require(:prospeccao).permit(:cliente_id, :tags, :noticias, :periodo_contrato, :status, :observacoes_ml, :data_captacao)
       end
 
       def prospeccao_json(prospeccao)
@@ -75,13 +73,10 @@ module Api
           noticias: prospeccao.noticias,
           periodo_contrato: prospeccao.periodo_contrato,
           observacoes_ml: prospeccao.observacoes_ml,
+          data_captacao: prospeccao.data_captacao,
           created_at: prospeccao.created_at,
           cliente: prospeccao.cliente&.as_json(only: [:id, :razao_social, :cnpj])
         }
-      end
-
-      def prospeccao_detalhes_json(prospeccao)
-        prospeccao_json(prospeccao)
       end
     end
   end

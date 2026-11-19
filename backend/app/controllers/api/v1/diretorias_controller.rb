@@ -2,9 +2,11 @@ module Api
   module V1
     class DiretoriasController < ApplicationController
       before_action :set_diretoria, only: [:show, :update, :destroy]
+      before_action :require_admin!, only: [:create, :destroy]
+      before_action :authorize_update!, only: [:update]
 
       def index
-        render json: Diretoria.all.map { |d| d.to_json_safe }
+        render json: Diretoria.order(:nome).map { |d| d.to_json_safe }
       end
 
       def show
@@ -12,10 +14,6 @@ module Api
       end
 
       def create
-        unless @current_diretor.admin?
-          return render json: { error: 'Apenas o presidente pode cadastrar membros da diretoria' }, status: :forbidden
-        end
-
         @diretoria = Diretoria.new(diretoria_params)
         @diretoria.senha = params[:senha]
         if @diretoria.save
@@ -26,11 +24,10 @@ module Api
       end
 
       def update
-        unless @current_diretor.admin? || @current_diretor.id == @diretoria.id
-          return render json: { error: 'Apenas o presidente pode editar outros membros' }, status: :forbidden
-        end
-
         if @diretoria.update(diretoria_params)
+          # Troca de senha é opcional e só pode ser feita por admin ou pelo
+          # próprio usuário.
+          @diretoria.update(senha: params[:senha]) if params[:senha].present?
           render json: @diretoria.to_json_safe
         else
           render json: { errors: @diretoria.errors.full_messages }, status: :unprocessable_entity
@@ -38,10 +35,6 @@ module Api
       end
 
       def destroy
-        unless @current_diretor.admin?
-          return render json: { error: 'Apenas o presidente pode remover membros da diretoria' }, status: :forbidden
-        end
-
         if @diretoria.id == @current_diretor.id
           return render json: { error: 'Você não pode remover a si mesmo' }, status: :forbidden
         end
@@ -54,6 +47,12 @@ module Api
 
       def set_diretoria
         @diretoria = Diretoria.find(params[:id])
+      end
+
+      def authorize_update!
+        return if @current_diretor.admin? || @current_diretor.id == @diretoria.id
+
+        render json: { error: 'Apenas a presidência pode editar outros membros' }, status: :forbidden
       end
 
       def diretoria_params

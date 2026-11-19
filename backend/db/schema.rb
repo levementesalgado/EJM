@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_09_26_010000) do
+ActiveRecord::Schema[7.2].define(version: 2026_11_18_220000) do
   create_table "area_atuacoes", force: :cascade do |t|
     t.string "nome"
     t.text "descricao"
@@ -38,7 +38,6 @@ ActiveRecord::Schema[7.2].define(version: 2026_09_26_010000) do
     t.text "skills"
     t.text "areas_interesse"
     t.integer "horas_aacc", default: 0
-    t.integer "horas_disponiveis", default: 0
     t.boolean "ativo", default: true
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false

@@ -23,6 +23,11 @@ Rails.application.routes.draw do
           post :perder
         end
       end
+
+      # Lançamentos sem vínculo obrigatório com projeto (infraestrutura,
+      # eventos). O mesmo controller atende às rotas aninhadas.
+      resources :financeiros, only: [:index, :show, :create, :update]
+
       resources :prestador_servicos, only: [:index, :show, :create, :update, :destroy]
 
       get 'dashboard', to: 'dashboard#index'

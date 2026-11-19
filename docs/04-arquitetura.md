@@ -46,8 +46,13 @@ graph TB
 - **Interface gráfica desktop** — Fusion style (visual Windows XP)
 - **Qt Charts** — bar chart (projetos), pie chart (financeiro)
 - **Sidebar** com navegação e botão selecionado azul
-- **Tabelas** editáveis inline (exceto status)
-- **Filtros** client-side (status + busca textual)
+- **Tabelas** com edição inline dos campos simples (título/valor do projeto,
+  nome/RA/curso/período/horas do colaborador, dados do cliente) via `PUT`
+- **Status** só muda por botão (Aprovar/Reprovar/Iniciar/Concluir)
+- **Filtros** client-side (status + busca textual) em todas as listas
+- **Permissões na UI** — botões desabilitados conforme o cargo; erros da API
+  aparecem em `QMessageBox`
+- **API configurável** por `EJM_API_URL` (padrão `http://localhost:3000/api/v1`)
 - **Palette fixa** — ignora GTK do sistema via `QStyleFactory::create("Fusion")`
 
 ### Backend (Rails 7.2 API Only)
@@ -58,13 +63,19 @@ graph TB
 - **Inflections** — nomes PT-BR customizados (`colaboradores`, `diretorias`)
 
 ### Tarefas Pesadas (Rust)
-- **ML Prospecção** — análise de documentos, tags, tracker de empresas
-- **Cálculos Financeiros** — impostos, descontos, relatórios
-- **gRPC Client** — stubs compilados, aguardando integração
+- **Prospecção (implementado)** — `AnalisarDocumentos` e `GerarTags` extraem
+  palavras-chave e classificam por área (Silvicultura, Sistemas Inteligentes,
+  Agroindústria, Mecanização). É heurística determinística, **não** ML.
+- **Rastreamento de empresa (não implementado)** — retorna
+  `status = "nao_implementado"`; exigiria coletor de notícias externo.
+- **Gráficos (não implementado)** — `GraficoService` responde
+  `UNIMPLEMENTED`; as agregações são feitas pelo Rails (DashboardController).
 
 ### Banco de Dados
 - **SQLite** — desenvolvimento e AppImage portável
-- **11 migrações** — diretoria, colaboradores, áreas, clientes, projetos, contratos, prestador_servicos, financeiros, prospeccoes, projeto_areas
+- **12 migrações** — diretoria, colaboradores, áreas, clientes, projetos,
+  contratos, prestador_servicos, financeiros, prospeccoes, projeto_areas
+  (+ remoção da coluna `horas_disponiveis`, que era sempre zero)
 
 ### AppImage
 - **Launcher** (`ejm`): copia backend para `~/.local/share/ejm/backend/` (writable)
@@ -89,12 +100,21 @@ Qt Desktop → HTTP/REST → Rails API → SQLite
 | Diretor-Academico | cadastrar pessoas |
 | Diretor-Financeiro | gerenciar financeiro |
 | Diretor-Comercial | gerenciar projetos |
-| Diretor-Administrativo | gerenciar projetos |
+| Diretor-Administrativo | gerenciar projetos + financeiro |
 | Diretor-Tecnico | gerenciar projetos |
 
+## Busca textual
+`BuscaTextual#busca_textual` usa `LOWER(coluna) LIKE ?` (com escape de `%`/`_`),
+compatível com SQLite e PostgreSQL — SQLite não implementa `ILIKE`. Busca
+parcial por nome/título/CNPJ/email em clientes, colaboradores e projetos.
+Acentos não são normalizados.
+
 ## Segurança
-- JWT para autenticação
+- JWT HS256 (24h) com segredo em `EJM_JWT_SECRET` ou `secret_key_base`
+- Erros de token retornam 401 com mensagem; não há stack trace vazando
 - bcrypt manual (sem `has_secure_password`)
 - Login via RA + senha
+- RBAC aplicado no servidor (403) e refletido na UI
 - SQLite local (sem exposição à internet)
+- `config/master.key` não é versionado
 - AppImage roda offline

@@ -1,68 +1,65 @@
 # EJM — Sistema de Gestão para Empresa Júnior
 
-Sistema desktop para gestão de Empresa Júnior da Fatec de Capão Bonito - SP.
+Sistema desktop para gestão da Empresa Júnior da Fatec de Capão Bonito - SP.
 
 ## Stack
 
 | Componente | Tecnologia | Versão |
 |-----------|-----------|--------|
 | Backend | Ruby on Rails API Only | 7.2 |
-| Tarefas Pesadas | Rust (ML, cálculos, gráficos) | — |
+| Linguagem | Ruby | 3.4 |
+| Tarefas pesadas | Rust (gRPC: tags/prospecção) | 2021 edition |
 | Frontend | Qt C++ desktop | 5.15 |
 | Gráficos | Qt Charts | 5.15 |
 | Banco | SQLite | portável |
-| Comunicação | gRPC | — |
+| Comunicação | REST (Qt ↔ Rails) e gRPC (Rails ↔ Rust, em integração) | — |
 | Auth | JWT + bcrypt manual | — |
-| Deploy | AppImage único | ~50MB |
+| Deploy | AppImage único | ~50MB + Qt do sistema |
 | Visual | Fusion style (Windows XP) | — |
 
 ## Funcionalidades
 
-- Gestão de projetos multidisciplinares ( aprovar/reprovar/iniciar/concluir )
+- Gestão de projetos multidisciplinares (aprovar/reprovar/iniciar/concluir)
 - Controle de diretoria com RBAC (7 cargos)
 - Cadastro de colaboradores e prestadores de serviço
 - Gestão de clientes e contratos
-- Controle financeiro completo (entradas, saídas, saldo)
-- Prospecção de clientes com ML
+- Controle financeiro (entradas, saídas, saldo) por projeto e global
+- Prospecção de clientes com tags por palavras-chave (serviço Rust)
 - Dashboard com gráficos (bar chart + pie chart)
-- Filtros por status e busca textual
+- Filtros por status e busca textual (cliente e servidor)
 
 ## Estrutura
 
 ```
 EJM/
 ├── backend/           # Rails 7.2 API Only (SQLite)
-├── rust-service/      # Rust (ML + Cálculos) — stubs gRPC
+├── rust-service/      # Rust (gRPC: prospecção e agregações)
 ├── frontend/          # Qt 5 C++ Desktop (Qt Charts)
-├── EJM-AppImage/      # Estrutura AppImage (gitignored)
-├── EJM-x86_64.AppImage # Binário AppImage (~50MB)
-├── docs/              # Documentação UML
-│   ├── 01-ER-diagram.md
-│   ├── 02-class-diagram.md
-│   ├── 03-use-cases.md
-│   ├── 04-arquitetura.md
-│   ├── 05-sequencia-fluxos.md
-│   └── 06-estrutura-diretorios.md
+├── AppDir/            # Estrutura AppImage gerada (binário e backend: gitignored)
+├── scripts/           # build-appimage.sh
+├── docs/              # Documentação UML + ambiente de dev
 └── NOTAS.md           # Decisões técnicas detalhadas
 ```
 
 ## Setup
 
+Ambiente sem root (Gentoo, Ruby compilado e Qt via aqtinstall): veja
+`docs/07-ambiente-dev.md`.
+
 ```bash
 # Backend
 cd backend && bundle install
-RAILS_ENV=development bundle exec rails db:create db:migrate db:seed
+bin/rails db:prepare db:seed
+bin/rails server -p 3000
 
-# Frontend
-cd frontend && mkdir -p build && cd build && cmake .. && make -j$(nproc)
+# Frontend (em outro terminal)
+cd frontend && cmake -S . -B build -DCMAKE_PREFIX_PATH=/caminho/para/Qt5/5.15.2/gcc_64
+cmake --build build -j"$(nproc)"
+./build/ejm-frontend
 
 # AppImage
-cd .. && /tmp/appimagetool EJM-AppImage EJM-x86_64.AppImage
-
-# Executar AppImage
+APPIMAGE=1 ./scripts/build-appimage.sh
 ./EJM-x86_64.AppImage
-# ou
-./EJM-x86_64.AppImage --appimage-extract-and-run
 ```
 
 ## Credenciais de Teste
@@ -77,5 +74,7 @@ cd .. && /tmp/appimagetool EJM-AppImage EJM-x86_64.AppImage
 
 ## Documentação
 
-Ver `docs/` para diagramas UML (ER, classes, casos de uso, sequência, arquitetura).
-Ver `NOTAS.md` para decisões técnicas e contexto do projeto.
+- `docs/01-ER-diagram.md` … `docs/06-estrutura-diretorios.md` — UML e arquitetura
+- `docs/07-ambiente-dev.md` — como instalar as dependências sem root
+- `backend/README.md` — API, RBAC e segurança
+- `NOTAS.md` — decisões técnicas e contexto do projeto
