@@ -15,13 +15,13 @@ jobs:
     env:
       BUNDLE_GEMFILE: ${{ github.workspace }}/backend/Gemfile
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.4'
-          bundler: backend/Gemfile.lock
+          # Lê backend/.ruby-version e backend/Gemfile.lock
+          working-directory: backend
           bundler-cache: true
 
       - name: Brakeman
@@ -36,11 +36,26 @@ jobs:
       - name: Smoke test da API
         run: |
           bin/rails server -p 3000 -d
+          trap 'kill "$(cat tmp/pids/server.pid)" 2>/dev/null || true' EXIT
           for _ in $(seq 1 30); do
             curl -sf http://127.0.0.1:3000/up >/dev/null && break
             sleep 1
           done
           curl -sf http://127.0.0.1:3000/up >/dev/null
+
+          TOKEN=$(curl -sf -X POST http://127.0.0.1:3000/api/v1/auth/login \
+            -H 'Content-Type: application/json' \
+            -d '{"ra":"2024001","senha":"123456"}' \
+            | ruby -rjson -e 'puts JSON.parse(STDIN.read)["token"]')
+          test -n "$TOKEN"
+          curl -sf -H "Authorization: Bearer $TOKEN" \
+            http://127.0.0.1:3000/api/v1/graficos >/dev/null
+
+          STATUS=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
+            http://127.0.0.1:3000/api/v1/auth/login \
+            -H 'Content-Type: application/json' \
+            -d '{"ra":"2024001","senha":"errada"}')
+          test "$STATUS" = "401"
 
   rust:
     name: Rust (fmt, test)
@@ -49,7 +64,7 @@ jobs:
       run:
         working-directory: rust-service
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Instalar protoc
         run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
@@ -68,7 +83,7 @@ jobs:
     name: Qt (build)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Dependências do Qt 5
         run: |
