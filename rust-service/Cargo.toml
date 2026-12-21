@@ -21,4 +21,4 @@ serde_json = "1"
 rusqlite = { version = "0.32", features = ["bundled"] }
 
 [build-dependencies]
-tonic-build = "0.8"
+tonic-build = "0.14"
