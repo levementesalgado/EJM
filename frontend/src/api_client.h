@@ -31,6 +31,7 @@ public:
         DiretoriaCreate,
         RastrearNoticias,
         Graficos,
+        Inteligencia,
         Perfil,
         PerfilUpdate,
         RegistroUpdate,
@@ -54,6 +55,7 @@ public:
     void getContratos();
     void getFinanceiros();
     void getGraficos();
+    void getInteligencia();
     void getPerfil();
 
     void criarCliente(const QJsonObject &dados);
@@ -90,6 +92,7 @@ signals:
     void prospeccaoRastreada(const QJsonObject &data);
     void prospeccaoAtualizada();
     void graficosReceived(const QJsonObject &data);
+    void inteligenciaReceived(const QJsonObject &data);
     void perfilReceived(const QJsonObject &data);
     void perfilAtualizado(const QJsonObject &data);
 
