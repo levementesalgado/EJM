@@ -31,6 +31,9 @@ Sistema desktop para gestão da Empresa Júnior da Fatec de Capão Bonito - SP.
   área, prazo, cliente e mês, horas por colaborador, cursos, prospecções e
   contratos)
 - Prospecção de clientes com tags por palavras-chave e rastreamento de notícias (serviço Rust)
+- Tela **Inteligência** com deep learning (rede neural MLP 8-8-1) para
+  propensão de conversão e potencial dos clientes, e cruzamento de perfis
+  com os alunos disponíveis (áreas, skills, horas livres e histórico)
 - Login com aviso inline de credenciais inválidas
 - Filtros por status e busca textual (cliente e servidor)
 
