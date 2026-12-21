@@ -104,11 +104,60 @@ TOKEN=$(curl -s -X POST http://localhost:3000/api/v1/auth/login \
 curl -s "http://localhost:3000/api/v1/projetos?search=serra" -H "Authorization: Bearer $TOKEN"
 ```
 
+## 6. Empacotamento (executável único)
+
+O AppDir embute Qt 5 e um Ruby relocável. Compile o Ruby com
+`--enable-load-relative` uma vez (dentro do próprio AppDir):
+
+```bash
+cd ~/.local/src/ruby-3.4.13
+./configure --prefix="$HOME/repo/EJM/AppDir/ruby" --enable-load-relative \
+  --enable-shared --disable-install-doc
+make -j"$(nproc)" && make install
+```
+
+Compile o serviço Rust em release (usado pelo rastreamento de notícias e pelos
+gráficos):
+
+```bash
+cd ~/repo/EJM/rust-service && cargo build --release
+```
+
+E gere o pacote:
+
+```bash
+cd ~/repo/EJM
+SELFEXTRACT=1 ./scripts/build-appimage.sh   # EJM-x86_64.run (sem FUSE)
+# ou, com appimagetool no PATH:
+APPIMAGE=1 ./scripts/build-appimage.sh      # EJM-x86_64.AppImage
+```
+
+O primeiro run extrai o runtime em `~/.local/share/ejm/` (ou `$XDG_DATA_HOME`;
+para modo portátil use `EJM_DATA_DIR=./ejm-dados ./EJM-x86_64.run`)
+e depois só abre o app.
+
+## 7. Documentação (PlantUML)
+
+Os diagramas estão em blocos ```plantuml dentro de `docs/`. Para renderizar
+para SVG:
+
+```bash
+mkdir -p ~/.local/opt/plantuml
+curl -sSLo ~/.local/opt/plantuml/plantuml.jar \
+  https://repo1.maven.org/maven2/net/sourceforge/plantuml/plantuml/1.2024.8/plantuml-1.2024.8.jar
+./scripts/render-docs.sh    # gera docs/diagramas/*.svg
+```
+
+O script usa o comando `plantuml` se existir; senão o `PLANTUML_JAR` ou o jar em
+`~/.local/opt/plantuml`. O layout usa o motor interno Smetana, sem Graphviz.
+
 ## Observações
 
 - Nada disso exige `sudo`: Ruby compilado, Qt via aqtinstall e `protoc`
   estático ficam no home do usuário.
 - `LD_LIBRARY_PATH` só é necessário no link/execução por causa do krb5 do aqt;
   um Qt 5 empacotado pela distribuição dispensa esse passo.
-- O AppImage gerado por `scripts/build-appimage.sh` ainda depende do Qt 5
-  instalado no sistema (não há bundle de bibliotecas Qt).
+- `scripts/build-appimage.sh` embute Qt 5 e Ruby no AppDir. A glibc e as
+  bibliotecas gráficas (X11, OpenGL) continuam vindo do sistema.
+- Para gerar o AppImage é preciso o `appimagetool` no PATH; sem ele o script
+  monta apenas o AppDir.

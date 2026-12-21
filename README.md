@@ -14,7 +14,7 @@ Sistema desktop para gestão da Empresa Júnior da Fatec de Capão Bonito - SP.
 | Banco | SQLite | portável |
 | Comunicação | REST (Qt ↔ Rails) e gRPC (Rails ↔ Rust, em integração) | — |
 | Auth | JWT + bcrypt manual | — |
-| Deploy | AppImage único | ~50MB + Qt do sistema |
+| Deploy | AppImage único | frontend + backend + Qt 5 + Ruby |
 | Visual | Fusion style (Windows XP) | — |
 
 ## Funcionalidades
@@ -22,9 +22,13 @@ Sistema desktop para gestão da Empresa Júnior da Fatec de Capão Bonito - SP.
 - Gestão de projetos multidisciplinares (aprovar/reprovar/iniciar/concluir)
 - Controle de diretoria com RBAC (7 cargos)
 - Cadastro de colaboradores e prestadores de serviço
-- Gestão de clientes e contratos
-- Controle financeiro (entradas, saídas, saldo) por projeto e global
-- Prospecção de clientes com tags por palavras-chave (serviço Rust)
+- Gestão de clientes e contratos (tela própria)
+- Controle financeiro (entradas, saídas, saldo) por projeto e global, com tela própria
+- Gestão da diretoria e permissões por cargo
+- Tela **Meu Perfil** por conta logada (dados, senha e permissões do cargo)
+- Painel com gráficos: financeiro mensal, projetos por status/área, horas por
+  colaborador, prospecções e contratos
+- Prospecção de clientes com tags por palavras-chave e rastreamento de notícias (serviço Rust)
 - Dashboard com gráficos (bar chart + pie chart)
 - Filtros por status e busca textual (cliente e servidor)
 
@@ -74,7 +78,10 @@ APPIMAGE=1 ./scripts/build-appimage.sh
 
 ## Documentação
 
-- `docs/01-ER-diagram.md` … `docs/06-estrutura-diretorios.md` — UML e arquitetura
-- `docs/07-ambiente-dev.md` — como instalar as dependências sem root
+- `docs/01-ER-diagram.md` … `docs/06-estrutura-diretorios.md` — UML em PlantUML e arquitetura
+  (renderize com `./scripts/render-docs.sh`)
+- `docs/07-ambiente-dev.md` — como instalar as dependências sem root e empacotar
+- `docs/08-api-reference.md` — endpoints, permissões e formatos JSON
+- `docs/09-regras-de-negocio.md` — validações, enums e regras
 - `backend/README.md` — API, RBAC e segurança
 - `NOTAS.md` — decisões técnicas e contexto do projeto

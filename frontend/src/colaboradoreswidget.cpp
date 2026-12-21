@@ -71,7 +71,7 @@ void ColaboradoresWidget::setupUI()
     QVBoxLayout *mainLayout = new QVBoxLayout(this);
 
     QLabel *title = new QLabel("Cadastro de Colaboradores");
-    title->setStyleSheet("font-size: 16px; font-weight: bold; color: #000080; font-family: Tahoma;");
+    title->setStyleSheet("font-size: 20px; font-weight: 700; color: #0F172A;");
     mainLayout->addWidget(title);
 
     QFrame *line = new QFrame;

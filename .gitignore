@@ -11,6 +11,7 @@ backend/.env
 rust-service/target/
 
 # Qt
+build/
 frontend/build/
 frontend/*.pro.user
 frontend/.qmake.stash
@@ -38,11 +39,18 @@ Thumbs.db
 
 # AppImage (estrutura gerada por scripts/build-appimage.sh)
 AppDir/app/
+AppDir/ruby/
+AppDir/usr/lib/
+AppDir/usr/plugins/
 AppDir/ejm-frontend
 AppDir/*.AppImage
 EJM-AppImage/
 EJM-x86_64.AppImage
+EJM-x86_64.run
 EJM-x86_64.tar.gz
 
 # SQLite (dev/test)
 *.sqlite3
+
+# Diagramas renderizados (docs/diagramas)
+docs/diagramas/

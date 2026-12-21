@@ -23,6 +23,8 @@ ProspeccaoWidget::ProspeccaoWidget(ApiClient *client, QWidget *parent)
 {
     setupUI();
     connect(apiClient, &ApiClient::prospeccoesReceived, this, &ProspeccaoWidget::onDataReceived);
+    connect(apiClient, &ApiClient::prospeccaoRastreada, this, &ProspeccaoWidget::onRastreada);
+    connect(apiClient, &ApiClient::prospeccaoAtualizada, this, &ProspeccaoWidget::refresh);
     connect(statusFilter, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &ProspeccaoWidget::onFilterChanged);
 }
 
@@ -36,7 +38,7 @@ void ProspeccaoWidget::setupUI()
     QVBoxLayout *mainLayout = new QVBoxLayout(this);
 
     QLabel *title = new QLabel("Prospecção de Clientes");
-    title->setStyleSheet("font-size: 16px; font-weight: bold; color: #000080; font-family: Tahoma;");
+    title->setStyleSheet("font-size: 20px; font-weight: 700; color: #0F172A;");
     mainLayout->addWidget(title);
 
     QFrame *line = new QFrame;
@@ -60,6 +62,10 @@ void ProspeccaoWidget::setupUI()
     connect(analisarBtn, &QPushButton::clicked, this, &ProspeccaoWidget::onAnalisar);
     toolbar->addWidget(analisarBtn);
 
+    QPushButton *rastrearBtn = new QPushButton("Rastrear notícias");
+    connect(rastrearBtn, &QPushButton::clicked, this, &ProspeccaoWidget::onRastrear);
+    toolbar->addWidget(rastrearBtn);
+
     QPushButton *converterBtn = new QPushButton("Marcar como Convertida");
     connect(converterBtn, &QPushButton::clicked, this, &ProspeccaoWidget::onConverter);
     toolbar->addWidget(converterBtn);
@@ -80,10 +86,10 @@ void ProspeccaoWidget::setupUI()
     table->verticalHeader()->setVisible(false);
     mainLayout->addWidget(table);
 
-    QLabel *nota = new QLabel("A análise de tags usa o serviço Rust (palavras-chave). "
-                              "Rastreamento de notícias ainda não está implementado.");
+    QLabel *nota = new QLabel("A análise de tags e o rastreamento de notícias usam o "
+                              "serviço Rust (palavras-chave e feeds RSS públicos).");
     nota->setWordWrap(true);
-    nota->setStyleSheet("color: #666; font-size: 10px; font-family: Tahoma;");
+    nota->setStyleSheet("color: #64748B; font-size: 10px;");
     mainLayout->addWidget(nota);
 }
 
@@ -152,6 +158,37 @@ void ProspeccaoWidget::onAnalisar()
         return;
     }
     apiClient->analisarProspeccao(id);
+}
+
+void ProspeccaoWidget::onRastrear()
+{
+    const int id = idSelecionado();
+    if (id < 0) {
+        QMessageBox::warning(this, "Erro", "Selecione uma prospecção.");
+        return;
+    }
+    apiClient->rastrearNoticias(id);
+}
+
+void ProspeccaoWidget::onRastreada(const QJsonObject &data)
+{
+    const QString mensagem = data["message"].toString();
+    const QJsonArray noticias = data["noticias"].toArray();
+
+    if (noticias.isEmpty()) {
+        QMessageBox::information(this, "Rastreamento", mensagem);
+    } else {
+        QStringList lista;
+        for (const auto &n : noticias)
+            lista << QString("• %1").arg(n.toString());
+
+        QMessageBox caixa(QMessageBox::Information, "Notícias encontradas",
+                          mensagem, QMessageBox::Ok, this);
+        caixa.setDetailedText(lista.join("\n"));
+        caixa.exec();
+    }
+
+    refresh();
 }
 
 void ProspeccaoWidget::onConverter()

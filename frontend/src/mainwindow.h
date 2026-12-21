@@ -15,6 +15,10 @@ class ProjetosWidget;
 class ClientesWidget;
 class ColaboradoresWidget;
 class ProspeccaoWidget;
+class ContratosWidget;
+class FinanceirosWidget;
+class DiretoriaWidget;
+class PerfilWidget;
 
 class MainWindow : public QMainWindow
 {
@@ -30,6 +34,10 @@ private slots:
     void showClientes();
     void showColaboradores();
     void showProspeccao();
+    void showContratos();
+    void showFinanceiros();
+    void showDiretoria();
+    void showPerfil();
     void logout();
 
 private:
@@ -46,9 +54,16 @@ private:
     ClientesWidget *clientesWidget;
     ColaboradoresWidget *colaboradoresWidget;
     ProspeccaoWidget *prospeccaoWidget;
+    ContratosWidget *contratosWidget;
+    FinanceirosWidget *financeirosWidget;
+    DiretoriaWidget *diretoriaWidget;
+    PerfilWidget *perfilWidget;
+    QJsonObject usuarioAtual;
 
     QVector<QPushButton*> sidebarButtons;
     int selectedButtonIndex;
+    QLabel *sidebarNome = nullptr;
+    QLabel *sidebarCargo = nullptr;
 };
 
 #endif // MAINWINDOW_H

@@ -2,6 +2,12 @@ default: &default
   adapter: sqlite3
   pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
   timeout: 5000
+  # SQLite local: WAL permite leitura durante escrita e reduz o fsync.
+  pragmas:
+    journal_mode: WAL
+    synchronous: NORMAL
+    foreign_keys: true
+    busy_timeout: 5000
 
 development:
   <<: *default

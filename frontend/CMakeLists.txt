@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(ejm-frontend VERSION 0.1.0 LANGUAGES CXX)
+project(ejm-frontend VERSION 0.3.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -19,6 +19,10 @@ set(SOURCES
     src/clienteswidget.cpp
     src/colaboradoreswidget.cpp
     src/prospeccaowidget.cpp
+    src/contratoswidget.cpp
+    src/financeiroswidget.cpp
+    src/diretoriawidget.cpp
+    src/perfilwidget.cpp
 )
 
 set(HEADERS
@@ -30,6 +34,11 @@ set(HEADERS
     src/clienteswidget.h
     src/colaboradoreswidget.h
     src/prospeccaowidget.h
+    src/contratoswidget.h
+    src/financeiroswidget.h
+    src/diretoriawidget.h
+    src/perfilwidget.h
+    src/permissoes.h
 )
 
 set(RESOURCES

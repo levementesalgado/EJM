@@ -8,7 +8,7 @@
 - **Comunicação:** REST entre Qt e Rails; gRPC Rails↔Rust ainda não integrado
   (o serviço Rust sobe sozinho e é testado via `cargo test`)
 - **Auth:** JWT + bcrypt manual (coluna `senha_hash`, não `has_secure_password`)
-- **Deploy:** AppImage único (~50MB), sem deploy cloud
+- **Deploy:** AppImage único com frontend, backend, Qt 5 e Ruby embutidos, sem deploy cloud
 - **Versionamento:** GitHub privado — github.com/levementesalgado/EJM
 
 ## Contexto
@@ -81,10 +81,87 @@
 - **GTK ignorado:** `QStyleFactory::create("Fusion")` + QPalette fixa
 
 ## AppImage
-- Build: `appimagetool EJM-AppImage EJM-x86_64.AppImage`
-- Launcher (`ejm`): copia backend para `~/.local/share/ejm/backend/` (writable, workaround squashfs)
-- Estrutura: `AppRun → ejm` (launcher), `ejm-frontend` (binário Qt)
-- Tamanho: ~50MB
+- Build: `APPIMAGE=1 ./scripts/build-appimage.sh` (monta o AppDir e chama `appimagetool`)
+- Launcher (`ejm`): copia backend para `~/.local/share/ejm/backend/` (writable, workaround squashfs),
+  sobe o Puma e só abre o frontend quando `/up` responde
+- Estrutura: `AppRun → ejm` (launcher), `ejm-frontend` (binário Qt), `app/` (Rails + gems),
+  `ruby/` (Ruby 3.4 com load-relative), `usr/lib` + `usr/plugins` (Qt 5.15 e dependências)
+- Tamanho: ~450MB no disco (o AppImage comprimido fica bem menor)
+- O launcher usa o runtime embutido quando existe e cai para o do sistema em desenvolvimento
+
+## Revisão v0.3.0 (telas, empacotamento e serviço Rust)
+
+### Frontend
+- Novas telas **Contratos**, **Financeiro** e **Diretoria**, com filtros,
+  criação por diálogo e edição inline (`PUT`) dos campos simples.
+- Financeiro mostra o resumo (entradas/saídas/saldo) e colore entradas/saídas.
+- Botões e edições desabilitados conforme o cargo (contratos: projetos;
+  financeiro: financeiro; diretoria: presidência).
+- Prospecção ganhou **Rastrear notícias** (exibe as manchetes encontradas).
+
+### Backend
+- `GET/POST/PUT /api/v1/contratos` (global e aninhado em projetos), com
+  `projeto_titulo` e `cliente` na resposta.
+- `POST /api/v1/prospeccoes/:id/rastrear` grava as notícias e o período na
+  prospecção; `RastrearNoticias` chama o binário Rust.
+- Criação de diretoria aceita `senha` dentro de `diretoria`.
+- Validação de período do contrato (fim >= início).
+- `financeiro_json` inclui `projeto_titulo`.
+
+### Rust
+- `RastrearEmpresa` implementado com feeds RSS (parser próprio com
+  `quick-xml`, URL encoding e datas RFC 822) + modo CLI `--rastrear NOME`.
+- `GraficoService` implementado: agregações financeiras e de projetos lendo o
+  SQLite do Rails (`rusqlite`, somente leitura, `EJM_DB_PATH`).
+- 13 testes unitários cobrindo classificação, RSS, URL e agregações.
+
+### Perfil da conta
+- `GET /api/v1/auth/me` e `PUT /api/v1/auth/perfil` (nome, curso, idade,
+  disponibilidade e senha da própria conta; cargo/RA não mudam por aqui).
+- Tela **Meu Perfil** no Qt com cabeçalho da conta, formulário, troca de senha
+  e lista de permissões do cargo.
+- `POST /auth/criar_conta` deixou de ser público (qualquer um podia criar um
+  Presidente); agora exige presidência.
+
+### Gráficos
+- `GET /api/v1/graficos`: financeiro mensal (6 meses), projetos por status e
+  área, horas por colaborador, prospecções e contratos por status, resumo.
+- Painel Qt com 6 gráficos (linha com 3 séries, pizzas/donut, barras
+  horizontais e verticais) em área rolável.
+
+### Painel de decisão (v0.3.0)
+- `GET /api/v1/graficos` ampliado para 13 séries + resumo (12 meses de
+  financeiro/projetos, tipos, categorias, projetos por cliente/área/prazo,
+  horas com disponibilidade, cursos, prospecções, contratos, KPIs de
+  pipeline, ticket médio, ocupação e conversão).
+- `DashboardWidget` reescrito: 8 KPIs, leitura executiva automática, 16
+  gráficos Qt Charts (linha, área, donuts, barras verticais/horizontais,
+  barras empilhadas) em cards com rolagem.
+- Tema global moderno (QSS em `main.cpp`), sidebar escura com usuário logado,
+  login redesenhado e títulos/tabelas das demais telas atualizados.
+- Correção no `ApiClient`: erro 401 no login agora volta como
+  `loginResponse(false)` e reabilita o botão (antes ficava em "Entrando...").
+- Formatadores: `formatarMoeda` com milhar pt-BR e `formatarMoedaCompacta`.
+- Dados do executável único: SQLite em `~/.local/share/ejm/ejm.sqlite3`
+  (diretório sobrescrito por `EJM_DATA_DIR`); o `.run` reextrai o runtime
+  quando o arquivo é regerado (stamp por tamanho/mtime), não só na 1ª execução.
+
+### Otimizações
+- SQLite com WAL, `synchronous=NORMAL`, `foreign_keys` e `busy_timeout`.
+- Novos índices: `prospeccoes.status`, `contratos.status`,
+  `financeiros(tipo, data)`.
+- N+1 removido em clientes (includes projetos) e financeiros (includes
+  projeto); contagens do dashboard em uma query `group(:status)`.
+- Rust: palavras-chave normalizadas uma única vez por processo (`OnceLock`)
+  em vez de a cada análise.
+
+### Empacotamento
+- `scripts/build-appimage.sh` agora embute Qt 5 (bibliotecas + plugins xcb) e
+  Ruby 3.4 compilado com `--enable-load-relative` no AppDir.
+- Novo modo `SELFEXTRACT=1`: gera `EJM-x86_64.run`, um único executável
+  autoextraível (funciona sem appimagetool/FUSE).
+- O launcher usa o runtime embutido quando presente e aponta as gems por
+  symlink, sem duplicar ~150MB no primeiro run.
 
 ## Revisão v0.2.0 (dívidas técnicas)
 
@@ -152,9 +229,14 @@
   subshell (agora usa o `puma.pid`).
 
 ### Limitações conhecidas
-- O AppImage não empacota o Qt 5 nem o Ruby: a máquina precisa tê-los.
-- Rastreamento de notícias e o `GraficoService` continuam não implementados.
-- Não há tela de contratos, financeiro nem diretoria no frontend.
+- O AppImage embute Qt 5 e Ruby, mas não a glibc nem as bibliotecas gráficas
+  do sistema (X11, OpenGL): a máquina precisa ser compatível com a glibc usada
+  no build. Gere o AppImage em uma distribuição tão antiga quanto a mais antiga
+  que você quer suportar.
+- Extensões nativas das gems (OpenSSL, libyaml, SQLite) usam as bibliotecas do
+  sistema; em distribuições antigas elas podem faltar.
+- O rastreamento de notícias depende de feeds públicos e de rede; sem
+  conexão a tela mostra o erro retornado.
 - Acentos não são normalizados na busca.
 
 ## Credenciais de Teste

@@ -5,7 +5,8 @@ module Api
       before_action :require_admin!, only: [:destroy]
 
       def index
-        @clientes = Cliente.busca_textual(params[:search], 'razao_social', 'cnpj', 'email')
+        @clientes = Cliente.includes(:projetos)
+                           .busca_textual(params[:search], 'razao_social', 'cnpj', 'email')
         @clientes = @clientes.order(:razao_social)
 
         render json: @clientes.map { |c| cliente_json(c) }
@@ -51,6 +52,9 @@ module Api
       end
 
       def cliente_json(cliente)
+        # projeto carregado uma vez (includes no index): evita N+1.
+        projetos = cliente.projetos
+
         {
           id: cliente.id,
           razao_social: cliente.razao_social,
@@ -59,8 +63,8 @@ module Api
           email: cliente.email,
           endereco: cliente.endereco,
           contato_responsavel: cliente.contato_responsavel,
-          total_projetos: cliente.total_projetos,
-          projetos_ativos: cliente.projetos_ativos.count,
+          total_projetos: projetos.size,
+          projetos_ativos: projetos.count { |p| p.status.in?(%w[pendente aprovado em_andamento]) },
           created_at: cliente.created_at
         }
       end

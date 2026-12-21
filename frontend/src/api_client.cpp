@@ -81,6 +81,26 @@ void ApiClient::getProspeccoes()
     networkManager->get(criarRequest("prospeccoes", Prospeccoes));
 }
 
+void ApiClient::getGraficos()
+{
+    networkManager->get(criarRequest("graficos", Graficos));
+}
+
+void ApiClient::getPerfil()
+{
+    networkManager->get(criarRequest("auth/me", Perfil));
+}
+
+void ApiClient::getContratos()
+{
+    networkManager->get(criarRequest("contratos", Contratos));
+}
+
+void ApiClient::getFinanceiros()
+{
+    networkManager->get(criarRequest("financeiros", Financeiros));
+}
+
 void ApiClient::criarCliente(const QJsonObject &dados)
 {
     QJsonObject corpo;
@@ -100,6 +120,34 @@ void ApiClient::criarProjeto(const QJsonObject &dados)
     QJsonObject corpo;
     corpo["projeto"] = dados;
     post("projetos", corpo, ProjetoCreate);
+}
+
+void ApiClient::criarContrato(const QJsonObject &dados)
+{
+    QJsonObject corpo;
+    corpo["contrato"] = dados;
+    post("contratos", corpo, ContratoCreate);
+}
+
+void ApiClient::criarFinanceiro(const QJsonObject &dados)
+{
+    QJsonObject corpo;
+    corpo["financeiro"] = dados;
+    post("financeiros", corpo, FinanceiroCreate);
+}
+
+void ApiClient::criarDiretoria(const QJsonObject &dados)
+{
+    QJsonObject corpo;
+    corpo["diretoria"] = dados;
+    post("diretorias", corpo, DiretoriaCreate);
+}
+
+void ApiClient::atualizarPerfil(const QJsonObject &dados)
+{
+    QJsonObject corpo;
+    corpo["diretoria"] = dados;
+    networkManager->put(criarRequest("auth/perfil", PerfilUpdate), QJsonDocument(corpo).toJson());
 }
 
 void ApiClient::atualizarRegistro(const QString &caminho, const QJsonObject &dados)
@@ -124,6 +172,7 @@ void ApiClient::iniciarProjeto(int id) { patch("projetos/" + QString::number(id)
 void ApiClient::concluirProjeto(int id) { patch("projetos/" + QString::number(id) + "/concluir", ProjetosAction); }
 
 void ApiClient::analisarProspeccao(int id) { post("prospeccoes/" + QString::number(id) + "/analisar", {}, Prospeccoes); }
+void ApiClient::rastrearNoticias(int id) { post("prospeccoes/" + QString::number(id) + "/rastrear", {}, RastrearNoticias); }
 void ApiClient::converterProspeccao(int id) { post("prospeccoes/" + QString::number(id) + "/converter", {}, Prospeccoes); }
 void ApiClient::perderProspeccao(int id) { post("prospeccoes/" + QString::number(id) + "/perder", {}, Prospeccoes); }
 
@@ -193,7 +242,39 @@ void ApiClient::handleReply(QNetworkReply *reply)
             emit diretoriasReceived(doc);
             break;
         case Prospeccoes:
-            emit prospeccoesReceived(doc);
+            // Lista vem como array; analisar/converter/perder devolvem um
+            // objeto com a prospecção atualizada.
+            if (doc.isArray())
+                emit prospeccoesReceived(doc);
+            else
+                emit prospeccaoAtualizada();
+            break;
+        case RastrearNoticias:
+            emit prospeccaoRastreada(doc.object());
+            break;
+        case Contratos:
+            emit contratosReceived(doc);
+            break;
+        case ContratoCreate:
+            emit contratoCreated(doc.object());
+            break;
+        case Financeiros:
+            emit financeirosReceived(doc.object());
+            break;
+        case FinanceiroCreate:
+            emit financeiroCreated(doc.object());
+            break;
+        case DiretoriaCreate:
+            emit diretoriaCreated(doc.object());
+            break;
+        case Graficos:
+            emit graficosReceived(doc.object());
+            break;
+        case Perfil:
+            emit perfilReceived(doc.object());
+            break;
+        case PerfilUpdate:
+            emit perfilAtualizado(doc.object());
             break;
         case RegistroUpdate: {
             const QStringList partes = reply->url().path().split('/', Qt::SkipEmptyParts);
@@ -206,9 +287,17 @@ void ApiClient::handleReply(QNetworkReply *reply)
         }
     } else {
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-        emit errorOccurred(mensagemDeErro(reply, doc));
-        if (status == 401)
-            emit authExpired();
+        if (type == Login) {
+            // O login trata o próprio erro (RA/senha inválidos) e reabilita o botão.
+            QJsonObject resposta = doc.object();
+            if (!resposta.contains("error"))
+                resposta["error"] = mensagemDeErro(reply, doc);
+            emit loginResponse(resposta, false);
+        } else {
+            emit errorOccurred(mensagemDeErro(reply, doc));
+            if (status == 401)
+                emit authExpired();
+        }
     }
 
     reply->deleteLater();

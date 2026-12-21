@@ -1,8 +1,9 @@
 module Api
   module V1
     class ProspeccoesController < ApplicationController
-      before_action :set_prospeccao, only: [:show, :update, :analisar, :converter, :perder]
-      before_action :require_gerenciar_projetos!, only: [:create, :update, :analisar, :converter, :perder]
+      before_action :set_prospeccao, only: [:show, :update, :analisar, :rastrear, :converter, :perder]
+      before_action :require_gerenciar_projetos!,
+                    only: [:create, :update, :analisar, :rastrear, :converter, :perder]
 
       def index
         prospeccoes = Prospeccao.includes(:cliente).order(created_at: :desc)
@@ -41,6 +42,30 @@ module Api
 
         render json: {
           message: 'Análise iniciada. O serviço Rust processará os dados.',
+          prospeccao: prospeccao_json(@prospeccao)
+        }
+      end
+
+      def rastrear
+        empresa = params[:empresa_nome].presence || @prospeccao.cliente&.razao_social
+        resultado = RastrearNoticias.para(empresa)
+
+        if resultado.erro
+          return render json: {
+            error: "não foi possível rastrear notícias: #{resultado.erro}",
+            status: resultado.status
+          }, status: :service_unavailable
+        end
+
+        @prospeccao.update!(
+          noticias: resultado.noticias.join("\n"),
+          periodo_contrato: resultado.periodo_contrato.presence || @prospeccao.periodo_contrato
+        )
+
+        render json: {
+          message: resultado.noticias.empty? ? 'Nenhuma notícia encontrada.' : "#{resultado.noticias.size} notícia(s) encontrada(s).",
+          status: resultado.status,
+          noticias: resultado.noticias,
           prospeccao: prospeccao_json(@prospeccao)
         }
       end

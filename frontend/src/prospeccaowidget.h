@@ -23,6 +23,8 @@ public slots:
 
 private slots:
     void onAnalisar();
+    void onRastrear();
+    void onRastreada(const QJsonObject &data);
     void onConverter();
     void onPerder();
     void onDataReceived(const QJsonDocument &data);

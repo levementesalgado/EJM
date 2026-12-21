@@ -5,15 +5,16 @@ module Api
         projetos = Projeto.all
         clientes = Cliente.all
         colaboradores = Colaborador.all
+        por_status = projetos.group(:status).count
 
         render json: {
           projetos: {
             total: projetos.count,
-            pendentes: projetos.por_status('pendente').count,
-            aprovados: projetos.por_status('aprovado').count,
-            em_andamento: projetos.por_status('em_andamento').count,
-            concluidos: projetos.por_status('concluido').count,
-            reprovados: projetos.por_status('reprovado').count,
+            pendentes: por_status['pendente'].to_i,
+            aprovados: por_status['aprovado'].to_i,
+            em_andamento: por_status['em_andamento'].to_i,
+            concluidos: por_status['concluido'].to_i,
+            reprovados: por_status['reprovado'].to_i,
             valor_total: projetos.where(status: %w[aprovado em_andamento concluido]).sum(:valor).to_f,
             recentes: projetos.recentes.limit(5).map { |p|
               {

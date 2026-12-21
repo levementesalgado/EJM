@@ -8,7 +8,7 @@
 set -u
 
 APPDIR="$(dirname "$(readlink -f "$0")")"
-DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/ejm"
+DATA_DIR="${EJM_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/ejm}"
 BACKEND_SRC="$APPDIR/app"
 BACKEND_DIR="$DATA_DIR/backend"
 DB_FILE="$DATA_DIR/ejm.sqlite3"
@@ -22,10 +22,29 @@ erro() {
 }
 
 mkdir -p "$DATA_DIR"
+# Caminho absoluto: o backend roda com cwd próprio (suporta EJM_DATA_DIR relativo).
+DATA_DIR="$(cd "$DATA_DIR" && pwd)"
+
+# --- Runtime embutido -------------------------------------------------------
+# No AppImage, Ruby e Qt 5 vêm dentro do próprio arquivo; em desenvolvimento
+# caem para o que estiver instalado no sistema.
+if [ -x "$APPDIR/ruby/bin/ruby" ]; then
+  # Ruby compilado com --enable-load-relative: encontra a própria stdlib e
+  # as gems a partir da localização do executável, sem prefixo fixo.
+  export PATH="$APPDIR/ruby/bin:$PATH"
+  export LD_LIBRARY_PATH="$APPDIR/ruby/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
 
 # --- Pré-requisitos ---------------------------------------------------------
-command -v ruby >/dev/null 2>&1 || erro "Ruby não encontrado. Instale o Ruby e tente novamente."
+command -v ruby >/dev/null 2>&1 || erro "Ruby não encontrado. Use o AppImage ou instale o Ruby."
 RUBY_ABI="$(ruby -rrbconfig -e 'print RbConfig::CONFIG["ruby_version"]')"
+
+if [ -d "$APPDIR/usr/lib" ]; then
+  export LD_LIBRARY_PATH="$APPDIR/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+  export QT_PLUGIN_PATH="$APPDIR/usr/plugins"
+  [ -d "$APPDIR/usr/plugins/platforms" ] && \
+    export QT_QPA_PLATFORM_PLUGIN_PATH="$APPDIR/usr/plugins/platforms"
+fi
 
 [ -d "$BACKEND_SRC" ] || erro "backend não encontrado em $BACKEND_SRC."
 
@@ -40,6 +59,13 @@ if [ "$(cat "$BACKEND_DIR/.ejm-versao" 2>/dev/null)" != "$VERSAO" ]; then
   # Copiar o conteúdo (e não o diretório) funciona tanto se $BACKEND_SRC for
   # um diretório real quanto um symlink — `cp -a` copiaria o symlink.
   cp -a "$BACKEND_SRC/." "$BACKEND_DIR/" || erro "falha ao copiar o backend para $BACKEND_DIR."
+
+  # As gems só são lidas em execução: um symlink para o runtime evita duplicar
+  # ~150MB no diretório de dados (e mantém o backend copiado pequeno).
+  if [ -d "$BACKEND_SRC/vendor/bundle" ] && [ -d "$BACKEND_DIR/vendor/bundle" ]; then
+    rm -rf "$BACKEND_DIR/vendor/bundle"
+    ln -s "$BACKEND_SRC/vendor/bundle" "$BACKEND_DIR/vendor/bundle"
+  fi
 
   # vendor/bundle não vai no AppImage se as gems estiverem no cache local:
   # nesse caso instala na primeira execução.
@@ -60,6 +86,11 @@ default: &default
   adapter: sqlite3
   pool: 5
   timeout: 5000
+  pragmas:
+    journal_mode: WAL
+    synchronous: NORMAL
+    foreign_keys: true
+    busy_timeout: 5000
 
 production:
   <<: *default

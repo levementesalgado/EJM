@@ -8,7 +8,7 @@ module Api
       # GET /api/v1/financeiros            -> todos os lançamentos
       # GET /api/v1/projetos/:id/financeiros -> lançamentos do projeto
       def index
-        financeiros = escopo.recentes
+        financeiros = escopo.includes(:projeto).recentes
         financeiros = financeiros.por_tipo(params[:tipo]) if params[:tipo].present?
 
         # Os totais usam a mesma base filtrada por tipo/projeto, mas sem o
@@ -68,7 +68,8 @@ module Api
       def financeiro_json(financeiro)
         financeiro.as_json.merge(
           'valor' => financeiro.valor&.to_f,
-          'projeto_id' => financeiro.projeto_id
+          'projeto_id' => financeiro.projeto_id,
+          'projeto_titulo' => financeiro.projeto&.titulo
         )
       end
 

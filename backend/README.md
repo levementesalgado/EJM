@@ -42,7 +42,27 @@ Credenciais de teste: RA `2024001`–`2024005`, senha `123456`.
 - `app/models/concerns/busca_textual.rb` — busca case-insensitive portátil
   (SQLite/PostgreSQL)
 - `app/lib/json_web_token.rb` — encode/decode JWT (HS256)
+- `app/services/rastrear_noticias.rb` — ponte com o binário Rust
+  (`ejm-rust-service --rastrear NOME`)
 - `app/controllers/application_controller.rb` — autenticação + filtros de RBAC
+
+## Endpoints principais
+
+- `POST /api/v1/auth/login` (RA + senha) → `{ token, diretor }`
+- `GET /api/v1/dashboard`
+- `GET /api/v1/graficos` (séries agregadas para os gráficos)
+- `GET /api/v1/auth/me` e `PUT /api/v1/auth/perfil` (conta logada)
+- CRUD de `projetos`, `clientes`, `colaboradores`, `diretorias`, `area_atuacoes`
+- `GET /api/v1/contratos` e `GET /api/v1/projetos/:id/contratos`
+- `GET /api/v1/financeiros` e `GET /api/v1/projetos/:id/financeiros`
+- `POST /api/v1/prospeccoes/:id/{analisar,rastrear,converter,perder}`
+
+## Variáveis de ambiente
+
+- `EJM_JWT_SECRET` — segredo do JWT (padrão: `secret_key_base`)
+- `EJM_RUST_BIN` — caminho do binário Rust (padrão: `../rust-service/target/{release,debug}`)
+- `EJM_DB_PATH` / `EJM_RAIZ` — banco e raiz usados pelo serviço Rust
+- `EJM_FORCE_SSL=true` — força HTTPS (deploy atrás de proxy TLS)
 
 ## Autorização (RBAC)
 

@@ -15,7 +15,7 @@ module Api
 
       def create
         @diretoria = Diretoria.new(diretoria_params)
-        @diretoria.senha = params[:senha]
+        @diretoria.senha = senha_param
         if @diretoria.save
           render json: @diretoria.to_json_safe, status: :created
         else
@@ -27,7 +27,7 @@ module Api
         if @diretoria.update(diretoria_params)
           # Troca de senha é opcional e só pode ser feita por admin ou pelo
           # próprio usuário.
-          @diretoria.update(senha: params[:senha]) if params[:senha].present?
+          @diretoria.update(senha: senha_param) if senha_param.present?
           render json: @diretoria.to_json_safe
         else
           render json: { errors: @diretoria.errors.full_messages }, status: :unprocessable_entity
@@ -53,6 +53,12 @@ module Api
         return if @current_diretor.admin? || @current_diretor.id == @diretoria.id
 
         render json: { error: 'Apenas a presidência pode editar outros membros' }, status: :forbidden
+      end
+
+      # O frontend envia {"diretoria": {..., "senha": "..."}}; clientes antigos
+      # mandavam a senha na raiz do corpo.
+      def senha_param
+        params.dig(:diretoria, :senha).presence || params[:senha]
       end
 
       def diretoria_params
