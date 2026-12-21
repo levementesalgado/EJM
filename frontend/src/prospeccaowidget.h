@@ -6,7 +6,9 @@
 #include <QPushButton>
 #include <QComboBox>
 #include <QLabel>
+#include <QJsonArray>
 #include <QJsonDocument>
+#include <QJsonObject>
 #include "api_client.h"
 
 class ProspeccaoWidget : public QWidget
@@ -21,17 +23,23 @@ public slots:
 
 private slots:
     void onAnalisar();
+    void onRastrear();
+    void onRastreada(const QJsonObject &data);
     void onConverter();
     void onPerder();
     void onDataReceived(const QJsonDocument &data);
+    void onFilterChanged();
 
 private:
     void setupUI();
     void populateTable(const QJsonArray &prospeccoes);
+    void applyFilter();
+    int idSelecionado() const;
 
     ApiClient *apiClient;
     QTableWidget *table;
     QComboBox *statusFilter;
+    QJsonArray allProspeccoes;
 };
 
 #endif // PROSPECCAOOWIDGET_H

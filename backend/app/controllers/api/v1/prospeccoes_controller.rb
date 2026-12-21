@@ -1,20 +1,19 @@
 module Api
   module V1
     class ProspeccoesController < ApplicationController
-      before_action :set_prospeccao, only: [:show, :update, :analisar, :converter, :perder]
+      before_action :set_prospeccao, only: [:show, :update, :analisar, :rastrear, :converter, :perder]
+      before_action :require_gerenciar_projetos!,
+                    only: [:create, :update, :analisar, :rastrear, :converter, :perder]
 
       def index
-        @prospeccoes = Prospeccao.includes(:cliente).order(created_at: :desc)
+        prospeccoes = Prospeccao.includes(:cliente).order(created_at: :desc)
+        prospeccoes = prospeccoes.where(status: params[:status]) if params[:status].present?
 
-        if params[:status].present?
-          @prospeccoes = @prospeccoes.where(status: params[:status])
-        end
-
-        render json: @prospeccoes.map { |p| prospeccao_json(p) }
+        render json: prospeccoes.map { |p| prospeccao_json(p) }
       end
 
       def show
-        render json: prospeccao_detalhes_json(@prospeccao)
+        render json: prospeccao_json(@prospeccao)
       end
 
       def create
@@ -42,7 +41,31 @@ module Api
         @prospeccao.update!(status: 'analisando')
 
         render json: {
-          message: 'Análise iniciada. O Rust service processará os dados.',
+          message: 'Análise iniciada. O serviço Rust processará os dados.',
+          prospeccao: prospeccao_json(@prospeccao)
+        }
+      end
+
+      def rastrear
+        empresa = params[:empresa_nome].presence || @prospeccao.cliente&.razao_social
+        resultado = RastrearNoticias.para(empresa)
+
+        if resultado.erro
+          return render json: {
+            error: "não foi possível rastrear notícias: #{resultado.erro}",
+            status: resultado.status
+          }, status: :service_unavailable
+        end
+
+        @prospeccao.update!(
+          noticias: resultado.noticias.join("\n"),
+          periodo_contrato: resultado.periodo_contrato.presence || @prospeccao.periodo_contrato
+        )
+
+        render json: {
+          message: resultado.noticias.empty? ? 'Nenhuma notícia encontrada.' : "#{resultado.noticias.size} notícia(s) encontrada(s).",
+          status: resultado.status,
+          noticias: resultado.noticias,
           prospeccao: prospeccao_json(@prospeccao)
         }
       end
@@ -64,7 +87,7 @@ module Api
       end
 
       def prospeccao_params
-        params.require(:prospeccao).permit(:cliente_id, :tags, :noticias, :periodo_contrato, :status, :observacoes_ml)
+        params.require(:prospeccao).permit(:cliente_id, :tags, :noticias, :periodo_contrato, :status, :observacoes_ml, :data_captacao)
       end
 
       def prospeccao_json(prospeccao)
@@ -75,13 +98,10 @@ module Api
           noticias: prospeccao.noticias,
           periodo_contrato: prospeccao.periodo_contrato,
           observacoes_ml: prospeccao.observacoes_ml,
+          data_captacao: prospeccao.data_captacao,
           created_at: prospeccao.created_at,
           cliente: prospeccao.cliente&.as_json(only: [:id, :razao_social, :cnpj])
         }
-      end
-
-      def prospeccao_detalhes_json(prospeccao)
-        prospeccao_json(prospeccao)
       end
     end
   end

@@ -2,10 +2,15 @@ module Api
   module V1
     class PrestadorServicosController < ApplicationController
       before_action :set_prestador_servico, only: [:show, :update, :destroy]
+      before_action :require_gerenciar_projetos!, only: [:create, :update, :destroy]
 
       def index
-        @prestador_servicos = PrestadorServico.includes(:colaborador, :projeto).all
-        render json: @prestador_servicos.map { |ps|
+        prestador_servicos = PrestadorServico.includes(:colaborador, :projeto).order(created_at: :desc)
+
+        prestador_servicos = prestador_servicos.where(projeto_id: params[:projeto_id]) if params[:projeto_id].present?
+        prestador_servicos = prestador_servicos.where(colaborador_id: params[:colaborador_id]) if params[:colaborador_id].present?
+
+        render json: prestador_servicos.map { |ps|
           {
             id: ps.id,
             horas_alocadas: ps.horas_alocadas,

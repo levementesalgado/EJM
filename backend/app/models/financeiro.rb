@@ -17,8 +17,4 @@ class Financeiro < ApplicationRecord
   def lucro?
     tipo == 'entrada'
   end
-
-  def saldo
-    entradas.sum(:valor) - saidas.sum(:valor)
-  end
 end

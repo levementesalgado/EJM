@@ -4,8 +4,13 @@
 #include "clienteswidget.h"
 #include "colaboradoreswidget.h"
 #include "prospeccaowidget.h"
-#include <QMenuBar>
+#include "contratoswidget.h"
+#include "financeiroswidget.h"
+#include "diretoriawidget.h"
+#include "perfilwidget.h"
+#include "permissoes.h"
 #include <QStatusBar>
+#include <QMessageBox>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QPushButton>
@@ -14,8 +19,15 @@
 #include <QFrame>
 #include <QApplication>
 
-static const char *BTN_NORMAL = "QPushButton { text-align: left; padding: 5px 8px; font-size: 11px; border: none; background: transparent; } QPushButton:hover { background: #D6DFF7; border: 1px solid #C1D2EE; }";
-static const char *BTN_SELECTED = "QPushButton { text-align: left; padding: 5px 8px; font-size: 11px; border: none; background: #316AC5; color: white; }";
+static const char *BTN_NORMAL =
+    "QPushButton { text-align: left; padding: 9px 12px; margin: 1px 10px; border: none;"
+    " border-radius: 8px; background: transparent; color: #CBD5E1; font-size: 12px;"
+    " font-weight: 500; }"
+    "QPushButton:hover { background: #1E293B; color: #FFFFFF; }";
+static const char *BTN_SELECTED =
+    "QPushButton { text-align: left; padding: 9px 12px; margin: 1px 10px; border: none;"
+    " border-radius: 8px; background: #2563EB; color: #FFFFFF; font-size: 12px;"
+    " font-weight: 600; }";
 
 MainWindow::MainWindow(const QString &token, const QJsonObject &user, QWidget *parent)
     : QMainWindow(parent)
@@ -23,15 +35,49 @@ MainWindow::MainWindow(const QString &token, const QJsonObject &user, QWidget *p
     , selectedButtonIndex(-1)
 {
     apiClient->setAuthToken(token);
+    usuarioAtual = user;
 
     setupUI();
     setupSidebar();
-    setWindowTitle("EJM - Sistema de Gestão Empresarial");
-    resize(1100, 750);
+    aplicarPermissoes(user);
+    setWindowTitle("EJM — Sistema de Gestão Empresarial");
+    resize(1400, 880);
+    setMinimumSize(1080, 700);
 
-    statusBar()->showMessage("Pronto");
-    menuBar()->addMenu("&Arquivo")->addAction("Sair", this, &MainWindow::logout);
-    menuBar()->addMenu("&Ajuda")->addAction("Sobre", this, [](){});
+    statusBar()->showMessage(QString("Pronto — %1 (%2)").arg(user["nome"].toString(), user["cargo"].toString()));
+
+    connect(apiClient, &ApiClient::errorOccurred, this, [this](const QString &erro) {
+        QMessageBox::warning(this, "Erro", erro);
+    });
+
+    connect(apiClient, &ApiClient::perfilAtualizado, this, [this](const QJsonObject &atualizado) {
+        usuarioAtual = atualizado;
+        sidebarNome->setText(atualizado["nome"].toString());
+        sidebarCargo->setText(atualizado["cargo"].toString());
+        statusBar()->showMessage(QString("Pronto — %1 (%2)")
+            .arg(atualizado["nome"].toString(), atualizado["cargo"].toString()));
+        aplicarPermissoes(atualizado);
+    });
+
+    connect(apiClient, &ApiClient::authExpired, this, [this]() {
+        QMessageBox::critical(this, "Sessão expirada",
+                              "Sua sessão expirou ou o token é inválido. Faça login novamente.");
+        close();
+    });
+
+    // Carrega clientes desde o início para o formulário de novo projeto.
+    apiClient->getClientes();
+}
+
+void MainWindow::aplicarPermissoes(const QJsonObject &user)
+{
+    const QString cargo = user["cargo"].toString();
+
+    projetosWidget->definirPermissaoGerenciar(Permissoes::gerenciarProjetos(cargo));
+    colaboradoresWidget->definirPermissaoCadastrar(Permissoes::cadastrarPessoas(cargo));
+    contratosWidget->definirPermissaoGerenciar(Permissoes::gerenciarProjetos(cargo));
+    financeirosWidget->definirPermissaoGerenciar(Permissoes::gerenciarFinanceiro(cargo));
+    diretoriaWidget->definirPermissaoAdministrar(Permissoes::administrar(cargo));
 }
 
 MainWindow::~MainWindow() {}
@@ -48,13 +94,14 @@ void MainWindow::selectButton(int index)
 void MainWindow::setupUI()
 {
     QWidget *central = new QWidget;
-    central->setStyleSheet("background: white;");
+    central->setObjectName("central");
+    central->setStyleSheet("QWidget#central { background: #F1F5F9; }");
     QHBoxLayout *mainLayout = new QHBoxLayout(central);
     mainLayout->setContentsMargins(0, 0, 0, 0);
     mainLayout->setSpacing(0);
 
     stackedWidget = new QStackedWidget;
-    mainLayout->addWidget(stackedWidget);
+    mainLayout->addWidget(stackedWidget, 1);
 
     setCentralWidget(central);
 }
@@ -62,20 +109,40 @@ void MainWindow::setupUI()
 void MainWindow::setupSidebar()
 {
     QWidget *sidebar = new QWidget;
-    sidebar->setFixedWidth(180);
-    sidebar->setStyleSheet("QWidget { background: #ECE9D8; border-right: 1px solid #ACA899; }");
+    sidebar->setObjectName("sidebar");
+    sidebar->setFixedWidth(224);
+    sidebar->setStyleSheet(
+        "QWidget#sidebar { background: #0F172A; border: none; }"
+        "QLabel#sidebarLogo { color: #FFFFFF; font-size: 21px; font-weight: 700; background: transparent; }"
+        "QLabel#sidebarSubtitulo { color: #94A3B8; font-size: 9px; background: transparent; }"
+        "QLabel#sidebarSecao { color: #64748B; font-size: 9px; font-weight: 700; background: transparent; }"
+        "QFrame#sidebarUser { background: #1E293B; border: 1px solid #334155; border-radius: 10px; }"
+        "QLabel#sidebarUserName { color: #FFFFFF; font-size: 11px; font-weight: 600; background: transparent; }"
+        "QLabel#sidebarUserRole { color: #94A3B8; font-size: 9px; background: transparent; }");
+
     QVBoxLayout *sidebarLayout = new QVBoxLayout(sidebar);
-    sidebarLayout->setContentsMargins(4, 4, 4, 4);
-    sidebarLayout->setSpacing(1);
+    sidebarLayout->setContentsMargins(0, 0, 0, 12);
+    sidebarLayout->setSpacing(2);
 
-    QLabel *logo = new QLabel("  EJM");
-    logo->setStyleSheet("font-size: 14px; font-weight: bold; color: white; padding: 6px; background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #4479D4, stop:1 #2A56A5); border: 1px solid #1E4D8C; font-family: Tahoma;");
+    QVBoxLayout *marca = new QVBoxLayout;
+    marca->setContentsMargins(18, 20, 18, 14);
+    marca->setSpacing(0);
+    QLabel *logo = new QLabel("EJM");
+    logo->setObjectName("sidebarLogo");
+    marca->addWidget(logo);
+    QLabel *subtitulo = new QLabel("Gestão Empresarial");
+    subtitulo->setObjectName("sidebarSubtitulo");
+    marca->addWidget(subtitulo);
+    sidebarLayout->addLayout(marca);
 
-    sidebarLayout->addWidget(logo);
-    sidebarLayout->addSpacing(4);
+    QLabel *secao = new QLabel("  NAVEGAÇÃO");
+    secao->setObjectName("sidebarSecao");
+    secao->setContentsMargins(18, 4, 0, 4);
+    sidebarLayout->addWidget(secao);
 
     auto createSidebarButton = [this](const QString &text, void (MainWindow::*slot)()) -> QPushButton* {
         QPushButton *btn = new QPushButton(text);
+        btn->setCursor(Qt::PointingHandCursor);
         btn->setStyleSheet(BTN_NORMAL);
         connect(btn, &QPushButton::clicked, this, slot);
         sidebarButtons.append(btn);
@@ -87,26 +154,64 @@ void MainWindow::setupSidebar()
     clientesWidget = new ClientesWidget(apiClient);
     colaboradoresWidget = new ColaboradoresWidget(apiClient);
     prospeccaoWidget = new ProspeccaoWidget(apiClient);
+    contratosWidget = new ContratosWidget(apiClient);
+    financeirosWidget = new FinanceirosWidget(apiClient);
+    diretoriaWidget = new DiretoriaWidget(apiClient);
+    perfilWidget = new PerfilWidget(apiClient);
+    perfilWidget->setUsuario(usuarioAtual);
 
     stackedWidget->addWidget(dashboardWidget);
     stackedWidget->addWidget(projetosWidget);
     stackedWidget->addWidget(clientesWidget);
     stackedWidget->addWidget(colaboradoresWidget);
     stackedWidget->addWidget(prospeccaoWidget);
+    stackedWidget->addWidget(contratosWidget);
+    stackedWidget->addWidget(financeirosWidget);
+    stackedWidget->addWidget(diretoriaWidget);
+    stackedWidget->addWidget(perfilWidget);
 
-    sidebarLayout->addWidget(createSidebarButton("Painel de Controle", &MainWindow::showDashboard));
-    sidebarLayout->addWidget(createSidebarButton("Projetos", &MainWindow::showProjetos));
-    sidebarLayout->addWidget(createSidebarButton("Clientes", &MainWindow::showClientes));
-    sidebarLayout->addWidget(createSidebarButton("Colaboradores", &MainWindow::showColaboradores));
-    sidebarLayout->addWidget(createSidebarButton("Prospecção", &MainWindow::showProspeccao));
+    sidebarLayout->addWidget(createSidebarButton("▦  Painel de Decisão", &MainWindow::showDashboard));
+    sidebarLayout->addWidget(createSidebarButton("▤  Projetos", &MainWindow::showProjetos));
+    sidebarLayout->addWidget(createSidebarButton("◉  Clientes", &MainWindow::showClientes));
+    sidebarLayout->addWidget(createSidebarButton("◍  Colaboradores", &MainWindow::showColaboradores));
+    sidebarLayout->addWidget(createSidebarButton("◈  Prospecção", &MainWindow::showProspeccao));
+    sidebarLayout->addWidget(createSidebarButton("▣  Contratos", &MainWindow::showContratos));
+    sidebarLayout->addWidget(createSidebarButton("▥  Financeiro", &MainWindow::showFinanceiros));
+    sidebarLayout->addWidget(createSidebarButton("◐  Diretoria", &MainWindow::showDiretoria));
+    sidebarLayout->addWidget(createSidebarButton("◯  Meu Perfil", &MainWindow::showPerfil));
     sidebarLayout->addStretch();
 
-    QPushButton *logoutBtn = new QPushButton("Sair do Sistema");
-    logoutBtn->setStyleSheet("QPushButton { text-align: center; padding: 5px 8px; font-size: 11px; color: #C00; border: none; background: transparent; } QPushButton:hover { background: #F2DEDE; border: 1px solid #E0AAAA; }");
-    connect(logoutBtn, &QPushButton::clicked, this, &MainWindow::logout);
-    sidebarLayout->addWidget(logoutBtn);
+    QFrame *userCard = new QFrame;
+    userCard->setObjectName("sidebarUser");
+    userCard->setContentsMargins(0, 0, 0, 0);
+    QVBoxLayout *userLayout = new QVBoxLayout(userCard);
+    userLayout->setContentsMargins(12, 10, 12, 10);
+    userLayout->setSpacing(2);
+    sidebarNome = new QLabel(usuarioAtual["nome"].toString());
+    sidebarNome->setObjectName("sidebarUserName");
+    sidebarNome->setWordWrap(true);
+    userLayout->addWidget(sidebarNome);
+    sidebarCargo = new QLabel(usuarioAtual["cargo"].toString());
+    sidebarCargo->setObjectName("sidebarUserRole");
+    userLayout->addWidget(sidebarCargo);
+    userLayout->addSpacing(6);
 
-    centralWidget()->layout()->addWidget(sidebar);
+    QPushButton *logoutBtn = new QPushButton("Sair do Sistema");
+    logoutBtn->setCursor(Qt::PointingHandCursor);
+    logoutBtn->setStyleSheet(
+        "QPushButton { background: transparent; color: #FCA5A5; border: 1px solid #7F1D1D;"
+        " border-radius: 8px; padding: 7px 8px; font-size: 11px; font-weight: 600; text-align: center; }"
+        "QPushButton:hover { background: #7F1D1D; color: #FFFFFF; border-color: #7F1D1D; }");
+    connect(logoutBtn, &QPushButton::clicked, this, &MainWindow::logout);
+    userLayout->addWidget(logoutBtn);
+
+    QVBoxLayout *rodape = new QVBoxLayout;
+    rodape->setContentsMargins(12, 0, 12, 0);
+    rodape->addWidget(userCard);
+    sidebarLayout->addLayout(rodape);
+
+    QHBoxLayout *centralLayout = qobject_cast<QHBoxLayout *>(centralWidget()->layout());
+    centralLayout->insertWidget(0, sidebar);
 
     showDashboard();
 }
@@ -116,6 +221,10 @@ void MainWindow::showProjetos() { selectButton(1); stackedWidget->setCurrentInde
 void MainWindow::showClientes() { selectButton(2); stackedWidget->setCurrentIndex(2); clientesWidget->refresh(); }
 void MainWindow::showColaboradores() { selectButton(3); stackedWidget->setCurrentIndex(3); colaboradoresWidget->refresh(); }
 void MainWindow::showProspeccao() { selectButton(4); stackedWidget->setCurrentIndex(4); prospeccaoWidget->refresh(); }
+void MainWindow::showContratos() { selectButton(5); stackedWidget->setCurrentIndex(5); contratosWidget->refresh(); }
+void MainWindow::showFinanceiros() { selectButton(6); stackedWidget->setCurrentIndex(6); financeirosWidget->refresh(); }
+void MainWindow::showDiretoria() { selectButton(7); stackedWidget->setCurrentIndex(7); diretoriaWidget->refresh(); }
+void MainWindow::showPerfil() { selectButton(8); stackedWidget->setCurrentIndex(8); perfilWidget->refresh(); }
 
 void MainWindow::logout()
 {

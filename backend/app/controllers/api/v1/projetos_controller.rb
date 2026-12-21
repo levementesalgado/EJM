@@ -2,17 +2,16 @@ module Api
   module V1
     class ProjetosController < ApplicationController
       before_action :set_projeto, only: [:show, :update, :destroy, :aprovar, :reprovar, :iniciar, :concluir, :alocar_prestador]
-      before_action :require_gerenciar_projetos!, only: [:aprovar, :reprovar]
+      before_action :require_gerenciar_projetos!,
+                    only: [:update, :destroy, :aprovar, :reprovar, :iniciar, :concluir, :alocar_prestador]
 
       def index
         @projetos = Projeto.includes(:cliente, :area_atuacoes, :diretoria)
         @projetos = @projetos.por_status(params[:status]) if params[:status].present?
 
         if params[:search].present?
-          search = "%#{params[:search]}%"
-          @projetos = @projetos.joins(:cliente).where(
-            'projetos.titulo ILIKE ? OR projetos.descricao ILIKE ? OR clientes.razao_social ILIKE ?',
-            search, search, search
+          @projetos = @projetos.joins(:cliente).busca_textual(
+            params[:search], 'projetos.titulo', 'projetos.descricao', 'clientes.razao_social'
           )
         end
 
@@ -53,6 +52,10 @@ module Api
       end
 
       def aprovar
+        unless @projeto.pode_aprovar?
+          return render json: { error: 'Só é possível aprovar projetos pendentes' }, status: :unprocessable_entity
+        end
+
         if @projeto.update(status: 'aprovado')
           render json: projeto_json(@projeto)
         else
@@ -61,6 +64,10 @@ module Api
       end
 
       def reprovar
+        unless @projeto.status == 'pendente'
+          return render json: { error: 'Só é possível reprovar projetos pendentes' }, status: :unprocessable_entity
+        end
+
         if @projeto.update(status: 'reprovado', motivo_reprovacao: params[:motivo])
           render json: projeto_json(@projeto)
         else
@@ -69,6 +76,10 @@ module Api
       end
 
       def iniciar
+        unless @projeto.pode_iniciar?
+          return render json: { error: 'Só é possível iniciar projetos aprovados' }, status: :unprocessable_entity
+        end
+
         if @projeto.update(status: 'em_andamento', data_inicio: Date.current)
           render json: projeto_json(@projeto)
         else
@@ -77,6 +88,10 @@ module Api
       end
 
       def concluir
+        unless @projeto.pode_concluir?
+          return render json: { error: 'Só é possível concluir projetos em andamento' }, status: :unprocessable_entity
+        end
+
         if @projeto.update(status: 'concluido', data_fim: Date.current)
           render json: projeto_json(@projeto)
         else
@@ -106,14 +121,10 @@ module Api
         @projeto = Projeto.find(params[:id])
       end
 
-      def require_gerenciar_projetos!
-        unless @current_diretor.pode_gerenciar_projetos?
-          render json: { error: 'Acesso restrito a diretoria comercial e técnica' }, status: :forbidden
-        end
-      end
-
       def projeto_params
-        params.require(:projeto).permit(:titulo, :descricao, :cliente_id, :valor, :prazo, :status, :observacoes, :motivo_reprovacao, area_atuacao_ids: [])
+        # status e motivo_reprovacao só mudam pelas ações dedicadas
+        # (aprovar/reprovar/iniciar/concluir), que validam a transição.
+        params.require(:projeto).permit(:titulo, :descricao, :cliente_id, :valor, :prazo, :observacoes, area_atuacao_ids: [])
       end
 
       def projeto_json(projeto)
@@ -122,7 +133,7 @@ module Api
           titulo: projeto.titulo,
           descricao: projeto.descricao,
           status: projeto.status,
-          valor: projeto.valor,
+          valor: projeto.valor&.to_f,
           prazo: projeto.prazo,
           data_criacao: projeto.data_criacao,
           data_inicio: projeto.data_inicio,
@@ -139,10 +150,11 @@ module Api
       end
 
       def projeto_detalhes_json(projeto)
+        contrato = projeto.contrato
         projeto_json(projeto).merge(
           prestador_servicos: projeto.prestador_servicos.as_json(include: { colaborador: { only: [:id, :nome, :ra, :curso] } }),
-          contrato: projeto.contrato&.as_json,
-          financeiros: projeto.financeiros.as_json
+          contrato: contrato && contrato.as_json.merge('valor' => contrato.valor&.to_f),
+          financeiros: projeto.financeiros.map { |f| f.as_json.merge('valor' => f.valor&.to_f) }
         )
       end
     end

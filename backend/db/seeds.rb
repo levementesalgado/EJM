@@ -151,7 +151,7 @@ end
 
 puts "Projetos criados: #{Projeto.count}"
 
-puts "Criando financiais..."
+puts "Criando financeiros..."
 
 Projeto.where(status: %w[concluido em_andamento aprovado]).each do |projeto|
   Financeiro.find_or_create_by!(projeto: projeto, tipo: "entrada", data: projeto.data_criacao + 5.days) do |f|
@@ -172,7 +172,104 @@ Projeto.where(status: %w[concluido em_andamento aprovado]).each do |projeto|
   end
 end
 
+# Despesas sem projeto (infraestrutura da EJ)
+Financeiro.find_or_create_by!(projeto: nil, tipo: "infraestrutura", data: Date.current - 20.days) do |f|
+  f.valor = 450
+  f.descricao = "Internet e telefone do escritório"
+  f.categoria = "Infraestrutura"
+end
+
+Financeiro.find_or_create_by!(projeto: nil, tipo: "evento", data: Date.current - 3.days) do |f|
+  f.valor = 1200
+  f.descricao = "Material para evento de recepção dos calouros"
+  f.categoria = "Eventos"
+end
+
 puts "Financeiros criados: #{Financeiro.count}"
+
+puts "Criando contratos..."
+
+Projeto.where(status: %w[aprovado em_andamento concluido]).each do |projeto|
+  Contrato.find_or_create_by!(projeto: projeto) do |c|
+    c.valor = projeto.valor
+    c.periodo_inicio = projeto.data_inicio || projeto.data_criacao
+    c.periodo_fim = projeto.prazo || (Date.current + 90.days)
+    c.clausulas = "Contrato de prestação de serviços de consultoria júnior referente ao projeto \"#{projeto.titulo}\"."
+    c.status = projeto.status == "concluido" ? "finalizado" : "ativo"
+  end
+end
+
+puts "Contratos criados: #{Contrato.count}"
+
+puts "Alocando colaboradores..."
+
+# Aloca alunos nos projetos aprovados/em andamento, respeitando o limite de
+# 480h (validação do model PrestadorServico).
+alocacoes = [
+  { projeto_titulo: "Sistema IoT para Monitoramento de Irrigação", ras: %w[2025001 2025005] },
+  { projeto_titulo: "Análise de Solo e Recomendação de Adubação", ras: %w[2025002 2025010] },
+  { projeto_titulo: "Plano de Negócios - Expansão da Serraria", ras: %w[2025003 2025007] },
+  { projeto_titulo: "Projeto de Reflorestamento de Nascentes", ras: %w[2025006 2025009] },
+]
+
+alocacoes.each_with_index do |alocacao, indice|
+  projeto = Projeto.find_by(titulo: alocacao[:projeto_titulo])
+  next unless projeto
+
+  alocacao[:ras].each do |ra|
+    colaborador = Colaborador.find_by(ra: ra)
+    next unless colaborador
+
+    PrestadorServico.find_or_create_by!(projeto: projeto, colaborador: colaborador) do |ps|
+      ps.horas_alocadas = 60 + (indice * 10)
+      ps.data_inicio = projeto.data_inicio || projeto.data_criacao
+      ps.data_fim = projeto.prazo
+    end
+
+    # Espelha as horas alocadas no total de AACC do colaborador.
+    colaborador.update!(horas_aacc: colaborador.prestador_servicos.sum(:horas_alocadas))
+  end
+end
+
+puts "Alocações criadas: #{PrestadorServico.count}"
+
+puts "Criando prospecções..."
+
+prospeccoes_data = [
+  {
+    cliente: c3,
+    status: "pendente",
+    tags: "silvicultura, serraria, expansão",
+    noticias: "Serraria da região busca ampliar linha de beneficiamento de madeira.",
+    periodo_contrato: "2024-2025"
+  },
+  {
+    cliente: c4,
+    status: "analisando",
+    tags: "silvicultura, certificação, fsc",
+    noticias: "Grupo florestal anuncia nova área de manejo certificado no interior paulista.",
+    periodo_contrato: "2025-2026"
+  },
+  {
+    cliente: c5,
+    status: "pendente",
+    tags: "agroindustria, automação",
+    noticias: "Agropecuária investe em automação da linha de processamento.",
+    periodo_contrato: "2025"
+  }
+]
+
+prospeccoes_data.each do |attrs|
+  Prospeccao.find_or_create_by!(cliente: attrs[:cliente], tags: attrs[:tags]) do |p|
+    p.status = attrs[:status]
+    p.noticias = attrs[:noticias]
+    p.periodo_contrato = attrs[:periodo_contrato]
+    p.data_captacao = Date.current - rand(5..40).days
+    p.observacoes_ml = "Tags geradas por palavras-chave (serviço Rust)."
+  end
+end
+
+puts "Prospecções criadas: #{Prospeccao.count}"
 
 puts "Seeds concluídos com sucesso!"
 puts "Resumo:"

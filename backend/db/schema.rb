@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_09_26_010000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_12_090000) do
   create_table "area_atuacoes", force: :cascade do |t|
     t.string "nome"
     t.text "descricao"
@@ -38,7 +38,6 @@ ActiveRecord::Schema[7.2].define(version: 2026_09_26_010000) do
     t.text "skills"
     t.text "areas_interesse"
     t.integer "horas_aacc", default: 0
-    t.integer "horas_disponiveis", default: 0
     t.boolean "ativo", default: true
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -56,6 +55,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_09_26_010000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["projeto_id"], name: "index_contratos_on_projeto_id"
+    t.index ["status"], name: "index_contratos_on_status"
   end
 
   create_table "diretorias", force: :cascade do |t|
@@ -86,6 +86,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_09_26_010000) do
     t.datetime "updated_at", null: false
     t.index ["data"], name: "index_financeiros_on_data"
     t.index ["projeto_id"], name: "index_financeiros_on_projeto_id"
+    t.index ["tipo", "data"], name: "index_financeiros_on_tipo_and_data"
     t.index ["tipo"], name: "index_financeiros_on_tipo"
   end
 
@@ -141,6 +142,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_09_26_010000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["cliente_id"], name: "index_prospeccoes_on_cliente_id"
+    t.index ["status"], name: "index_prospeccoes_on_status"
   end
 
   add_foreign_key "contratos", "projetos"

@@ -2,18 +2,11 @@ module Api
   module V1
     class ColaboradoresController < ApplicationController
       before_action :set_colaborador, only: [:show, :update, :destroy]
+      before_action :require_cadastrar_pessoas!, only: [:create, :update]
+      before_action :require_admin!, only: [:destroy]
 
       def index
-        @colaboradores = Colaborador.all
-
-        if params[:search].present?
-          search = "%#{params[:search]}%"
-          @colaboradores = @colaboradores.where(
-            'nome ILIKE ? OR ra ILIKE ? OR curso ILIKE ?',
-            search, search, search
-          )
-        end
-
+        @colaboradores = Colaborador.busca_textual(params[:search], 'nome', 'ra', 'curso')
         @colaboradores = @colaboradores.order(:nome)
 
         render json: @colaboradores.map { |c| colaborador_json(c) }
@@ -24,10 +17,6 @@ module Api
       end
 
       def create
-        unless @current_diretor.pode_cadastrar_pessoas?
-          return render json: { error: 'Acesso restrito a diretoria acadêmica e administrativa' }, status: :forbidden
-        end
-
         @colaborador = Colaborador.new(colaborador_params)
         if @colaborador.save
           render json: colaborador_json(@colaborador), status: :created
@@ -37,10 +26,6 @@ module Api
       end
 
       def update
-        unless @current_diretor.pode_cadastrar_pessoas?
-          return render json: { error: 'Acesso restrito a diretoria acadêmica e administrativa' }, status: :forbidden
-        end
-
         if @colaborador.update(colaborador_params)
           render json: colaborador_json(@colaborador)
         else
@@ -49,10 +34,6 @@ module Api
       end
 
       def destroy
-        unless @current_diretor.admin?
-          return render json: { error: 'Apenas o presidente pode remover colaboradores' }, status: :forbidden
-        end
-
         @colaborador.destroy
         head :no_content
       end

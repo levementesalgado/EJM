@@ -29,6 +29,7 @@ private:
 
     QLineEdit *raInput;
     QLineEdit *senhaInput;
+    QLabel *erroLabel;
     QPushButton *loginButton;
     ApiClient *apiClient;
     QJsonObject userInfo;

@@ -41,11 +41,10 @@ Rails.application.configure do
   # Can be used together with config.force_ssl for Strict-Transport-Security and secure cookies.
   # config.assume_ssl = true
 
-  # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
-  config.force_ssl = true
-
-  # Skip http-to-https redirect for the default health check endpoint.
-  # config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
+  # O AppImage roda localmente em http://127.0.0.1 (sem proxy TLS). Forçar SSL
+  # redirecionaria toda requisição para https e quebraria o frontend Qt.
+  # Em um deploy com TLS, defina EJM_FORCE_SSL=true.
+  config.force_ssl = ENV['EJM_FORCE_SSL'] == 'true'
 
   # Log to STDOUT by default
   config.logger = ActiveSupport::Logger.new(STDOUT)

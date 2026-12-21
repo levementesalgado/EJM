@@ -19,14 +19,24 @@ Rails.application.routes.draw do
       resources :prospeccoes do
         member do
           post :analisar
+          post :rastrear
           post :converter
           post :perder
         end
       end
+
+      # Lançamentos e contratos sem vínculo obrigatório de rota
+      # (infraestrutura, eventos). O mesmo controller atende às rotas aninhadas.
+      resources :financeiros, only: [:index, :show, :create, :update]
+      resources :contratos, only: [:index, :show, :create, :update]
+
       resources :prestador_servicos, only: [:index, :show, :create, :update, :destroy]
 
       get 'dashboard', to: 'dashboard#index'
+      get 'graficos', to: 'graficos#index'
 
+      get 'auth/me', to: 'auth#me'
+      put 'auth/perfil', to: 'auth#perfil'
       post 'auth/login', to: 'auth#login'
       post 'auth/criar_conta', to: 'auth#criar_conta'
     end

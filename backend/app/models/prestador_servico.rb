@@ -13,11 +13,15 @@ class PrestadorServico < ApplicationRecord
   private
 
   def colaborador_nao_lotado
-    return unless colaborador
+    return unless colaborador && horas_alocadas
 
-    total_horas = colaborador.prestador_servicos.sum(:horas_alocadas) + (horas_alocadas || 0)
+    # No update, a própria alocação aparece na soma: descontá-la evita contar
+    # as horas duas vezes.
+    outras_horas = colaborador.prestador_servicos.where.not(id: id).sum(:horas_alocadas)
+    total_horas = outras_horas + horas_alocadas
+
     if total_horas > 480
-      errors.add(:horas_alocadas, "excede o limite de horas disponível (restam #{colaborador.horas_disponiveis}h)")
+      errors.add(:horas_alocadas, "excede o limite de horas disponível (restam #{480 - outras_horas}h)")
     end
   end
 

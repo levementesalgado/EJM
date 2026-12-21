@@ -5,22 +5,23 @@ module Api
         projetos = Projeto.all
         clientes = Cliente.all
         colaboradores = Colaborador.all
+        por_status = projetos.group(:status).count
 
         render json: {
           projetos: {
             total: projetos.count,
-            pendentes: projetos.por_status('pendente').count,
-            aprovados: projetos.por_status('aprovado').count,
-            em_andamento: projetos.por_status('em_andamento').count,
-            concluidos: projetos.por_status('concluido').count,
-            reprovados: projetos.por_status('reprovado').count,
-            valor_total: projetos.where(status: %w[aprovado em_andamento concluido]).sum(:valor),
+            pendentes: por_status['pendente'].to_i,
+            aprovados: por_status['aprovado'].to_i,
+            em_andamento: por_status['em_andamento'].to_i,
+            concluidos: por_status['concluido'].to_i,
+            reprovados: por_status['reprovado'].to_i,
+            valor_total: projetos.where(status: %w[aprovado em_andamento concluido]).sum(:valor).to_f,
             recentes: projetos.recentes.limit(5).map { |p|
               {
                 id: p.id,
                 titulo: p.titulo,
                 status: p.status,
-                valor: p.valor,
+                valor: p.valor&.to_f,
                 cliente: p.cliente&.razao_social
               }
             }
@@ -36,9 +37,9 @@ module Api
             lotados: colaboradores.where('horas_aacc >= 480').count
           },
           financeiro: {
-            entradas: Financeiro.entradas.sum(:valor),
-            saidas: Financeiro.saidas.sum(:valor),
-            saldo: Financeiro.entradas.sum(:valor) - Financeiro.saidas.sum(:valor)
+            entradas: Financeiro.entradas.sum(:valor).to_f,
+            saidas: Financeiro.saidas.sum(:valor).to_f,
+            saldo: (Financeiro.entradas.sum(:valor) - Financeiro.saidas.sum(:valor)).to_f
           },
           prospeccoes: {
             total: Prospeccao.count,
