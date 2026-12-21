@@ -43,6 +43,7 @@ AppDir/ruby/
 AppDir/usr/lib/
 AppDir/usr/plugins/
 AppDir/ejm-frontend
+AppDir/ejm-rust-service
 AppDir/*.AppImage
 EJM-AppImage/
 EJM-x86_64.AppImage

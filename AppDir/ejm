@@ -100,6 +100,11 @@ DBEOF
 DB_NOVO=0
 [ -f "$DB_FILE" ] || DB_NOVO=1
 
+# Serviço Rust empacotado (ML, notícias e agregações).
+if [ -x "$APPDIR/ejm-rust-service" ]; then
+  export EJM_RUST_BIN="${EJM_RUST_BIN:-$APPDIR/ejm-rust-service}"
+fi
+
 export RAILS_ENV=production
 
 # Segredos locais persistentes: permitem rodar em produção sem `master.key`

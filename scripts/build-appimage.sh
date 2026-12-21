@@ -56,6 +56,20 @@ LD_LIBRARY_PATH="$KRB5_LIBDIR:$QT_PREFIX/lib:${LD_LIBRARY_PATH:-}" \
 install -m 0755 "$BUILD_DIR/ejm-frontend" "$APPDIR/ejm-frontend"
 
 # ---------------------------------------------------------------------------
+# Serviço Rust (ML, notícias e agregações)
+# ---------------------------------------------------------------------------
+RUST_BIN="$ROOT/rust-service/target/release/ejm-rust-service"
+if command -v cargo >/dev/null 2>&1; then
+  echo "==> Compilando serviço Rust"
+  ( cd "$ROOT/rust-service" && cargo build --release )
+fi
+if [ -x "$RUST_BIN" ]; then
+  install -m 0755 "$RUST_BIN" "$APPDIR/ejm-rust-service"
+else
+  echo "AVISO: binário Rust não encontrado em $RUST_BIN; Inteligência e notícias ficarão indisponíveis." >&2
+fi
+
+# ---------------------------------------------------------------------------
 # Backend
 # ---------------------------------------------------------------------------
 echo "==> Copiando backend"
