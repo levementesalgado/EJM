@@ -24,7 +24,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Atualizar crates
         working-directory: rust-service
-        run: cargo update -p tonic -p tonic-prost -p tonic-prost-build -p prost -p rusqlite -p quick-xml -p tokio -p tracing -p tracing-subscriber -p serde_json
+        run: cargo generate-lockfile
       - name: Commitar lockfiles
         run: |
           git config user.name "github-actions[bot]"
