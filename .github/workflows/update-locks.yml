@@ -1,9 +1,6 @@
 name: Atualizar lockfiles
 on:
   workflow_dispatch:
-  push:
-    branches: [lynnq/ejm-deps-integration]
-    paths: [".github/workflows/update-locks.yml"]
 permissions:
   contents: write
 jobs:
