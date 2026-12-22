@@ -374,7 +374,7 @@ fn parse_rss(xml: &str) -> Vec<(String, String, String)> {
 
     loop {
         match reader.read_event() {
-            Ok(Event::Start(e)) => match e.name().into_inner() {
+            Ok(Event::Start(e)) => match e.name().into_inner() as &[u8] {
                 b"item" => {
                     dentro_item = true;
                     titulo.clear();
@@ -397,7 +397,7 @@ fn parse_rss(xml: &str) -> Vec<(String, String, String)> {
                     }
                 }
             }
-            Ok(Event::End(e)) => match e.name().into_inner() {
+            Ok(Event::End(e)) => match e.name().into_inner() as &[u8] {
                 b"item" => {
                     dentro_item = false;
                     if !titulo.trim().is_empty() {
