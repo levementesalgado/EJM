@@ -8,7 +8,7 @@ license = "MIT"
 [dependencies]
 # Servidor gRPC
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal"] }
-tonic = "0.8"
+tonic = "0.14"
 prost = "0.11"
 # Log
 tracing = "0.1"
