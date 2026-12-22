@@ -388,7 +388,9 @@ fn parse_rss(xml: &str) -> Vec<(String, String, String)> {
             },
             Ok(Event::Text(e)) => {
                 if dentro_item && !campo.is_empty() {
-                    let texto = quick_xml::escape::unescape(&e).map(|t| t.into_owned()).unwrap_or_default();
+                    let texto = quick_xml::escape::unescape(&e)
+                        .map(|t| t.into_owned())
+                        .unwrap_or_default();
                     match campo.as_str() {
                         "title" => titulo.push_str(&texto),
                         "link" => link.push_str(&texto),
