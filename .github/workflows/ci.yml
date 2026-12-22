@@ -80,14 +80,7 @@ jobs:
         run: cargo fmt --check
 
       - name: Testes
-        shell: bash
-        run: |
-          set +e
-          set +o pipefail
-          cargo test 2>&1 | tee /tmp/cargo-test.log
-          status=${PIPESTATUS[0]}
-          sed -r "s/\x1B\[[0-9;]*[mK]//g" /tmp/cargo-test.log | grep -A3 -E "^error" | head -50 | while IFS= read -r line; do echo "::error::$line"; done
-          exit $status
+        run: cargo test
 
   frontend:
     name: Qt (build)
