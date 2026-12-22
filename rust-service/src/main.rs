@@ -374,21 +374,21 @@ fn parse_rss(xml: &str) -> Vec<(String, String, String)> {
 
     loop {
         match reader.read_event() {
-            Ok(Event::Start(e)) => match e.name().into_inner() as &[u8] {
-                b"item" => {
+            Ok(Event::Start(e)) => match e.name().into_inner() {
+                "item" => {
                     dentro_item = true;
                     titulo.clear();
                     link.clear();
                     data.clear();
                 }
-                b"title" if dentro_item => campo = "title".to_string(),
-                b"link" if dentro_item => campo = "link".to_string(),
-                b"pubDate" if dentro_item => campo = "pubDate".to_string(),
+                "title" if dentro_item => campo = "title".to_string(),
+                "link" if dentro_item => campo = "link".to_string(),
+                "pubDate" if dentro_item => campo = "pubDate".to_string(),
                 _ => {}
             },
             Ok(Event::Text(e)) => {
                 if dentro_item && !campo.is_empty() {
-                    let texto = e.unescape().map(|t| t.into_owned()).unwrap_or_default();
+                    let texto = quick_xml::escape::unescape(&e).map(|t| t.into_owned()).unwrap_or_default();
                     match campo.as_str() {
                         "title" => titulo.push_str(&texto),
                         "link" => link.push_str(&texto),
@@ -397,8 +397,8 @@ fn parse_rss(xml: &str) -> Vec<(String, String, String)> {
                     }
                 }
             }
-            Ok(Event::End(e)) => match e.name().into_inner() as &[u8] {
-                b"item" => {
+            Ok(Event::End(e)) => match e.name().into_inner() {
+                "item" => {
                     dentro_item = false;
                     if !titulo.trim().is_empty() {
                         itens.push((
@@ -409,7 +409,7 @@ fn parse_rss(xml: &str) -> Vec<(String, String, String)> {
                     }
                     campo.clear();
                 }
-                b"title" | b"link" | b"pubDate" => campo.clear(),
+                "title" | "link" | "pubDate" => campo.clear(),
                 _ => {}
             },
             Ok(Event::Eof) => break,
