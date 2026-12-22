@@ -80,8 +80,10 @@ jobs:
         run: cargo fmt --check
 
       - name: Testes
+        shell: bash
         run: |
           set +e
+          set +o pipefail
           cargo test 2>&1 | tee /tmp/cargo-test.log
           status=${PIPESTATUS[0]}
           grep -E "^(error|warning: unused)" /tmp/cargo-test.log | head -40 | while IFS= read -r line; do echo "::error::$line"; done
