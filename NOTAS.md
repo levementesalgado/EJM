@@ -89,6 +89,33 @@
 - Tamanho: ~450MB no disco (o AppImage comprimido fica bem menor)
 - O launcher usa o runtime embutido quando existe e cai para o do sistema em desenvolvimento
 
+## Inteligência de clientes e equipes (ML/DL)
+
+### Rust (`rust-service/src/ml.rs`)
+- Motor `--inteligencia`: lê o SQLite via `EJM_DB_PATH` (mesmo banco do Rails)
+  e devolve JSON com modelo, resumo, prospecções, clientes, projetos,
+  prestações (por área/curso) e alunos disponíveis.
+- Rede neural MLP 8-8-1 (tanh na oculta, sigmoide na saída) com pesos priors;
+  treina por backpropagation/SGD quando existem >= 4 prospecções rotuladas
+  (`convertido`/`perdido`) das duas classes; caso contrário opera em `priors`.
+- Cruzamento de perfis por similaridade de cosseno (áreas de atuação + tokens
+  de curso/skills/áreas de interesse/histórico de projetos), ponderada com
+  disponibilidade de horas (limite 480h) e experiência na EJ.
+- 21 testes unitários (inclui treino da MLP, priors, recomendações, banco
+  vazio e banco com rótulos das duas classes).
+
+### Backend
+- `GET /api/v1/inteligencia` (autenticado) chama `InteligenciaClientes`, que
+  executa o binário Rust com `EJM_DB_PATH` apontando para o banco do
+  ActiveRecord e timeout de 25s (processo em grupo é encerrado em timeout).
+- Falha do binário/serviço responde `503` com mensagem explícita.
+
+### Frontend
+- Nova tela **Inteligência** na sidebar: 8 KPIs, banner do modelo e abas de
+  Prospecções, Clientes, Projetos e prestações, Alunos disponíveis e resumo
+  por área/curso. Selecionar uma linha exibe fatores do modelo e alunos
+  recomendados com aderência e justificativa.
+
 ## Revisão v0.3.0 (telas, empacotamento e serviço Rust)
 
 ### Frontend

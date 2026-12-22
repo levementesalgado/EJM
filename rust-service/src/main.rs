@@ -14,6 +14,8 @@ use ejm::grafico_service_server::{GraficoService, GraficoServiceServer};
 use ejm::prospeccao_service_server::{ProspeccaoService, ProspeccaoServiceServer};
 use ejm::*;
 
+mod ml;
+
 /// Áreas de atuação da EJ e palavras-chave associadas.
 const AREAS: &[(&str, &[&str])] = &[
     (
@@ -102,7 +104,7 @@ const TIMEOUT_NOTICIAS: Duration = Duration::from_secs(10);
 // ---------------------------------------------------------------------------
 
 /// Normaliza um texto: minúsculas e apenas letras/números/espaços.
-fn normalizar(texto: &str) -> String {
+pub(crate) fn normalizar(texto: &str) -> String {
     texto
         .to_lowercase()
         .chars()
@@ -116,7 +118,7 @@ fn normalizar(texto: &str) -> String {
         .collect()
 }
 
-fn tokens(texto: &str) -> Vec<String> {
+pub(crate) fn tokens(texto: &str) -> Vec<String> {
     normalizar(texto)
         .split_whitespace()
         .filter(|t| t.len() > 2 && !STOPWORDS.contains(t))
@@ -155,7 +157,7 @@ fn tabela_termos() -> &'static [AreaTermos] {
 /// A comparação é feita por palavra/frase inteira (não por substring), para
 /// evitar que "mata" case dentro de "tomate" ou "floresta" dentro de
 /// "reflorestamento".
-fn pontuar_areas(texto: &str) -> HashMap<&'static str, f64> {
+pub(crate) fn pontuar_areas(texto: &str) -> HashMap<&'static str, f64> {
     let normalizado: String = normalizar(texto)
         .split_whitespace()
         .collect::<Vec<_>>()
@@ -660,9 +662,20 @@ impl GraficoService for GraficoServiceImpl {
 // ---------------------------------------------------------------------------
 
 /// `ejm-rust-service --rastrear "Empresa LTDA"` imprime JSON no stdout.
-/// É a ponte usada pelo Rails para o rastreamento de notícias, sem precisar
-/// compilar a gem `grpc`.
+/// `ejm-rust-service --inteligencia` roda o motor de ML/matching no SQLite.
+/// São as pontes usadas pelo Rails, sem precisar compilar a gem `grpc`.
 fn executar_cli(args: &[String]) -> bool {
+    if args.iter().any(|a| a == "--inteligencia") {
+        match abrir_banco().and_then(|conexao| ml::gerar_inteligencia(&conexao)) {
+            Ok(dados) => println!("{dados}"),
+            Err(erro) => {
+                eprintln!("{erro}");
+                std::process::exit(3);
+            }
+        }
+        return true;
+    }
+
     let Some(posicao) = args.iter().position(|a| a == "--rastrear") else {
         return false;
     };

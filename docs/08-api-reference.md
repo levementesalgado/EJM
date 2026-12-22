@@ -169,6 +169,7 @@ Status: `pendente`, `analisando`, `convertido`, `perdido`.
 |--------|------|-----------|
 | GET | `/dashboard` | autenticado |
 | GET | `/graficos` | autenticado |
+| GET | `/inteligencia` | autenticado |
 
 `/dashboard` retorna contadores e os 5 projetos recentes.
 
@@ -220,6 +221,71 @@ Definições das séries:
 | `resumo.taxa_conversao` | `convertidos / total de prospecções × 100` (0 se não houver prospecções) |
 | `resumo.ticket_medio` | Média de `valor` dos projetos com valor > 0 |
 | `resumo.ocupacao_horas` | `horas_alocadas / (colaboradores ativos × 480) × 100` |
+
+## Inteligência (ML/DL)
+
+`GET /api/v1/inteligencia` executa o motor de ML do serviço Rust
+(`ejm-rust-service --inteligencia`, lendo o mesmo SQLite via `EJM_DB_PATH`)
+e devolve a inferência de propensão/potencial e o cruzamento de perfis com
+os alunos disponíveis. Se o binário Rust não existir ou falhar, responde
+`503` com `{"error": "não foi possível gerar a inteligência: ..."}`.
+
+```json
+{
+  "modelo": {
+    "tipo": "Rede neural MLP 8-8-1 + similaridade de perfis (cosseno)",
+    "amostras_treino": 0,
+    "modo": "priors",
+    "acuracia_treino": 0.0,
+    "features": ["Aderência de área", "Volume de informações", "..."]
+  },
+  "resumo": {
+    "clientes": 5, "prospeccoes": 3, "alunos_ativos": 10,
+    "alunos_disponiveis": 10, "horas_disponiveis": 4040,
+    "projetos_ativos": 5, "probabilidade_media": 77.8, "alta_propensao": 3
+  },
+  "prospeccoes": [{
+    "id": 1, "cliente_id": 3, "cliente": "Serraria...", "status": "pendente",
+    "probabilidade": 77.8, "nivel": "alta",
+    "areas": ["Silvicultura"], "tags": "...", "noticias": "...",
+    "fatores": [{ "nome": "Aderência de área", "valor": 0.9, "impacto": 1.44, "descricao": "..." }],
+    "alunos_recomendados": [{
+      "id": 6, "nome": "Isabela Martins", "curso": "Tecnólogo em Silvicultura",
+      "periodo": 2, "aderencia": 74.2, "similaridade_area": 1.0,
+      "similaridade_skills": 0.18, "horas_disponiveis": 390,
+      "areas_comuns": ["Silvicultura"], "skills_comuns": ["silvicultura"],
+      "justificativa": "..."
+    }]
+  }],
+  "clientes": [{
+    "id": 3, "nome": "...", "potencial": 78.6, "nivel": "alta",
+    "areas": ["Silvicultura"], "projetos": 2, "projetos_ativos": 1,
+    "valor_total": 70000.0, "prospeccoes": 1, "convertidas": 0,
+    "alunos_recomendados": ["..."]
+  }],
+  "projetos": [{
+    "id": 1, "titulo": "...", "cliente": "...", "status": "em_andamento",
+    "valor": 45000.0, "areas": ["Silvicultura"], "horas_alocadas": 140,
+    "alunos_alocados": [{ "id": 2, "nome": "...", "curso": "...", "horas": 70 }],
+    "alunos_recomendados": ["..."]
+  }],
+  "prestacoes": {
+    "por_area": [{ "area": "Silvicultura", "projetos": 4, "horas": 340, "alunos": 4 }],
+    "horas_por_curso": [{ "curso": "Tecnólogo em Silvicultura", "horas": 230 }]
+  },
+  "alunos": [{
+    "id": 6, "nome": "Isabela Martins", "curso": "Tecnólogo em Silvicultura",
+    "periodo": 2, "horas_disponiveis": 390, "projetos_count": 1,
+    "areas": ["Silvicultura"]
+  }]
+}
+```
+
+- `nivel`: `alta` (>= 65%), `media` (>= 40%) ou `baixa`.
+- `modelo.modo`: `treinado` quando há pelo menos 4 prospecções rotuladas
+  (`convertido`/`perdido`) das duas classes; caso contrário `priors`.
+- As listas `prospeccoes` e `clientes` vêm ordenadas por probabilidade/potencial
+  decrescente; `alunos` por horas disponíveis decrescentes.
 
 ## Convenções
 

@@ -86,6 +86,11 @@ void ApiClient::getGraficos()
     networkManager->get(criarRequest("graficos", Graficos));
 }
 
+void ApiClient::getInteligencia()
+{
+    networkManager->get(criarRequest("inteligencia", Inteligencia));
+}
+
 void ApiClient::getPerfil()
 {
     networkManager->get(criarRequest("auth/me", Perfil));
@@ -269,6 +274,9 @@ void ApiClient::handleReply(QNetworkReply *reply)
             break;
         case Graficos:
             emit graficosReceived(doc.object());
+            break;
+        case Inteligencia:
+            emit inteligenciaReceived(doc.object());
             break;
         case Perfil:
             emit perfilReceived(doc.object());

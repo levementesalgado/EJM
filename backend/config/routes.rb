@@ -34,6 +34,7 @@ Rails.application.routes.draw do
 
       get 'dashboard', to: 'dashboard#index'
       get 'graficos', to: 'graficos#index'
+      get 'inteligencia', to: 'inteligencia#index'
 
       get 'auth/me', to: 'auth#me'
       put 'auth/perfil', to: 'auth#perfil'
